@@ -1432,8 +1432,8 @@ impl eframe::App for App {
         }
         self.shortcuts(ctx);
         let title = match self.tabs.get(self.active) {
-            Some(t) => format!("{} — Altium Schematic Viewer", t.doc.name),
-            None => "Altium Schematic Viewer".into(),
+            Some(t) => format!("{} — ALT-View", t.doc.name),
+            None => "ALT-View".into(),
         };
         ctx.send_viewport_cmd(egui::ViewportCommand::Title(title));
 

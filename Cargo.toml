@@ -1,11 +1,15 @@
 [package]
-name = "altium-schviewer"
+name = "alt-view"
 version = "0.1.0"
 edition = "2024"
-description = "Read-only viewer for Altium .SchDoc/.SchLib files, built solely from SCHDOC-FORMAT.md Version 2.0"
+description = "ALT-View: read-only viewer for Altium .SchDoc/.SchLib files, built solely from SCHDOC-FORMAT.md Version 2.0"
 license = "MIT"
-repository = "https://github.com/kipman725/altium-schviewer"
+repository = "https://github.com/kipman725/ALT-View"
 readme = "README.md"
+
+[[bin]]
+name = "ALT-View"
+path = "src/main.rs"
 
 [dependencies]
 cfb = "0.17.0"

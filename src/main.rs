@@ -1,4 +1,4 @@
-//! Stand-alone viewer for Altium Designer schematics (.SchDoc) and schematic libraries (.SchLib).
+//! ALT-View: stand-alone viewer for Altium Designer schematics (.SchDoc) and schematic libraries (.SchLib).
 //!
 //! Source of information: the reader is built from one document only, SCHDOC-FORMAT.md Version 2.0
 //! (2026-12-23), in the repository root. Every `§` reference in this crate is a section of that
@@ -141,10 +141,10 @@ fn main() -> eframe::Result<()> {
             .with_inner_size([1500.0, 950.0])
             .with_min_inner_size([600.0, 400.0])
             .with_drag_and_drop(true)
-            .with_title("Altium Schematic Viewer"),
+            .with_title("ALT-View"),
         ..Default::default()
     };
-    eframe::run_native("Altium Schematic Viewer", options, Box::new(move |cc| Ok(Box::new(app::App::new(cc, files, shot)))))
+    eframe::run_native("ALT-View", options, Box::new(move |cc| Ok(Box::new(app::App::new(cc, files, shot)))))
 }
 
 fn dump(path: &std::path::Path) {

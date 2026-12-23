@@ -707,7 +707,7 @@ pub fn write_pdf(path: &Path, pages: &[PageSrc], index: &FontIndex) -> Result<us
     objs.push(format!("<< /Type /Catalog /Pages {pages_id} 0 R /Outlines {outlines_id} 0 R /PageMode /UseOutlines >>").into_bytes());
     let catalog = objs.len();
     let title = out_pages.first().map(|p| p.title.clone()).unwrap_or_default();
-    objs.push(format!("<< /Producer {} /Title {} >>", pdf_text_string("Altium Schematic Viewer"), pdf_text_string(&title)).into_bytes());
+    objs.push(format!("<< /Producer {} /Title {} >>", pdf_text_string("ALT-View"), pdf_text_string(&title)).into_bytes());
     let info = objs.len();
     // serialise
     let mut buf: Vec<u8> = b"%PDF-1.4\n%\xE2\xE3\xCF\xD3\n".to_vec();

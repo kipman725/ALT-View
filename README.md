@@ -1,6 +1,6 @@
-# altium-schviewer
+# ALT-View
 
-A stand-alone, read-only viewer for Altium Designer schematic documents (`.SchDoc`) and schematic
+ALT-View is a stand-alone, read-only viewer for Altium Designer schematic documents (`.SchDoc`) and schematic
 libraries (`.SchLib`), written in Rust. It is for inspection only: it opens, draws, searches, exports
 and prints sheets and symbols, but it cannot edit them.
 
@@ -36,7 +36,7 @@ will be rejected. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Download
 
-A Windows x64 build is attached to each [release](https://github.com/kipman725/altium-schviewer/releases).
+A Windows x64 build is attached to each [release](https://github.com/kipman725/ALT-View/releases).
 It is a single executable with no installer.
 
 ## Building
@@ -47,14 +47,14 @@ Requires a Rust toolchain with edition 2024 support (Rust 1.85 or later).
 cargo build --release
 ```
 
-The executable is `target/release/altium-schviewer` (`.exe` on Windows). Printing uses the Windows
+The executable is `target/release/ALT-View` (`ALT-View.exe` on Windows). Printing uses the Windows
 printing API; the other features are platform independent.
 
 ## Usage
 
 ```
-altium-schviewer [FILE ...]
-altium-schviewer --pdf OUT.pdf FILE ... [--comp N] [--part N]
+ALT-View [FILE ...]
+ALT-View --pdf OUT.pdf FILE ... [--comp N] [--part N]
 ```
 
 With no arguments it opens an empty window; drop files on it or use `Ctrl+O`. `--pdf` exports the
