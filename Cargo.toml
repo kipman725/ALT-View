@@ -1,6 +1,6 @@
 [package]
 name = "alt-view"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "ALT-View: read-only viewer for Altium .SchDoc/.SchLib files, built solely from SCHDOC-FORMAT.md Version 2.0"
 license = "MIT"
