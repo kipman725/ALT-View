@@ -1,6 +1,6 @@
 //! Corpus test (`--corpus LIST OUT.tsv [--pdf-dir DIR] [--threads N]`): load, lay out, connect and
 //! (optionally) export every file in LIST, catching panics, and write one TSV row per file.
-//! A test harness only: the reader's rules come from SCHDOC-FORMAT.md v2.0 alone.
+//! A test harness only: the reader's rules come from SCHDOC-FORMAT.md v2.1 alone.
 
 use std::collections::BTreeMap;
 use std::io::Write;

@@ -67,7 +67,7 @@ pub struct Document {
     pub params: HashMap<String, String>,
     pub era: String,
     pub warnings: Vec<String>,
-    /// Load-time normalisations Altium applies (SCHDOC-FORMAT v2.0 §10 step 9a) that hid stored records.
+    /// Load-time normalisations Altium applies (SCHDOC-FORMAT v2.1 §10 step 9a) that hid stored records.
     pub dropped: Vec<String>,
 }
 

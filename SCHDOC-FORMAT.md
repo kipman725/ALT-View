@@ -1,6 +1,6 @@
 # Altium Designer `.SchDoc` File Format Specification (unofficial)
 
-Version 2.0 — 2026-12-23
+Version 2.1
 
 **Origin of the information.** This specification is based on publicly available information and on analysis of
 schematic files saved by Altium Designer.
@@ -2114,15 +2114,19 @@ Net naming is controlled by project (`.PrjPcb`) options, not by the SchDoc.
 * Default options: *Allow Ports to Name Nets* **off**, *Power Port Names Take Priority* **off**, *Allow Single Pin
   Nets* **off**; *Allow Sheet Entries to Name Nets* **on**. The `.PrjPcb` keys are `AllowPortNetNames`,
   `AllowSheetEntryNetNames`, `PowerPortNamesTakePriority` (value 1 = on, 0 = off). With `AllowSheetEntryNetNames`
-  absent, a sheet entry names its net; with `AllowSheetEntryNetNames=0` the net is unnamed.
-* Priority with default options: net labels, then power ports; ports do not name nets, sheet entries do. A wire with a
-  net label, a power port and a port is named by the label; with a power port and a port, by the power port; with
-  only a port, the net is unnamed (`N00001` style).
+  absent, a sheet entry names a net without pins; with `AllowSheetEntryNetNames=0` that net is unnamed.
+* Priority with default options: net labels, then power ports; ports do not name nets, sheet entries name only nets
+  without pins. A wire with a net label, a power port and a port is named by the label; with a power port and a
+  port, by the power port; with only a port, the net is unnamed (`N00001` style).
 * With *Power Port Names Take Priority* on (`PowerPortNamesTakePriority=1`), a power port beats a net label.
 * With *Allow Ports to Name Nets* on (`AllowPortNetNames=1`), a port alone names its net; a net label or a power port
   on the same net still beats it.
-* A sheet entry names a net that the child's port leaves unnamed. The relative priority of a sheet entry and a port
-  when both may name nets is unresolved (§11). The off-sheet connector's place in the order is unresolved (§11); it
+* A sheet entry never names a net that has a pin: with the key absent and with `AllowSheetEntryNetNames=1`, a net
+  holding a pin and a sheet entry (and no label or power port) is named after its lowest pin (`NetC1_2`), both in the
+  parent sheet's own view and in the flattened design; with `AllowPortNetNames=1` the child's port names the flattened
+  net. A net with no pins takes the entry's name (**V**).
+* A sheet entry names a pinless net that the child's port leaves unnamed. The relative priority of a sheet entry and
+  a port when both may name a pinless net is unresolved (§11). The off-sheet connector's place in the order is unresolved (§11); it
   is reported to rank between the net label and the power port (**R**).
 * Where net labels name both sides of a sheet-entry/port connection (one label on the parent wire, another in the
   child), the flattened net takes the child's label name, while the parent sheet's own view uses the parent's label

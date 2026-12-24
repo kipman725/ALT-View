@@ -93,7 +93,7 @@ pub struct Conn {
     pub ports: Vec<(u32, P, P, String)>,
     pub entries: Vec<(u32, P, String)>,
     /// How far a hot spot or wire end may lie off a wire segment's interior and still join it:
-    /// 0.2 units on a metric sheet, exact on an imperial one (SCHDOC-FORMAT v2.0 §8.2 rule 5)
+    /// 0.2 units on a metric sheet, exact on an imperial one (SCHDOC-FORMAT v2.1 §8.2 rule 5)
     pub seg_tol: f64,
 }
 
@@ -117,7 +117,7 @@ pub struct Scene {
     pub junction_debug: Vec<String>,
 }
 
-/// How the automatic junctions of a sheet were rebuilt (SCHDOC-FORMAT v2.0 §8.3).
+/// How the automatic junctions of a sheet were rebuilt (SCHDOC-FORMAT v2.1 §8.3).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct JunctionStats {
     /// Stored junctions with `Locked=T` (user junctions, drawn as stored).
