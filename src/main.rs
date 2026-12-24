@@ -1,6 +1,6 @@
 //! ALT-View: stand-alone viewer for Altium Designer schematics (.SchDoc) and schematic libraries (.SchLib).
 //!
-//! Source of information: the reader is built from one document only, SCHDOC-FORMAT.md Version 2.0
+//! Source of information: the reader is built from one document only, SCHDOC-FORMAT.md Version 2.1
 //! (2026-12-23), in the repository root. Every `§` reference in this crate is a section of that
 //! version; behaviour it leaves unresolved (its §11) is marked as the viewer's own choice.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]

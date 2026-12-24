@@ -1,4 +1,4 @@
-//! `|KEY=VALUE|…` property lists of Altium schematic records (SCHDOC-FORMAT v2.0 §3–§4).
+//! `|KEY=VALUE|…` property lists of Altium schematic records (SCHDOC-FORMAT v2.1 §3–§4).
 
 use std::collections::HashMap;
 

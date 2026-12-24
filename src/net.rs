@@ -1,4 +1,4 @@
-//! Single-sheet connectivity (SCHDOC-FORMAT v2.0 §8), good enough for net highlighting.
+//! Single-sheet connectivity (SCHDOC-FORMAT v2.1 §8), good enough for net highlighting.
 
 use std::collections::HashMap;
 
@@ -207,10 +207,11 @@ pub fn compute(scene: &mut Scene) -> Vec<Net> {
             points.push((n, *p));
         }
     }
-    // Net naming with Altium Designer's default project options (SCHDOC-FORMAT v2.0 §8.4): net label 4,
+    // Net naming with Altium Designer's default project options (SCHDOC-FORMAT v2.1 §8.4): net label 4,
     // off-sheet connector 3 (R), power port / hidden power pin 2, sheet entry 1; ports join
-    // same-named ports but do not name nets (0). Sheet entries name but do not join by name
-    // (each leads into its own child instance).
+    // same-named ports but do not name nets (0). Sheet entries name only nets without pins: a net
+    // with a pin and no label or power port takes the `Net<designator>_<pin>` name (§8.4). They do
+    // not join by name (each leads into its own child instance).
     let mut names: Vec<(usize, String, u8)> = Vec::new(); // node, name, priority
     for (o, tip, hidden) in &conn.pins {
         let n = nodes.len();
@@ -316,6 +317,9 @@ pub fn compute(scene: &mut Scene) -> Vec<Net> {
             continue; // ports do not name nets by default
         }
         let r = dsu.find(*n);
+        if *prio == 1 && groups[&r].iter().any(|&m| is_pin[m]) {
+            continue; // a sheet entry never names a net that has a pin (§8.4)
+        }
         let e = name_of.entry(r).or_insert((*prio, name.clone()));
         // higher priority wins; of equal names differing only in case the first is kept
         if *prio > e.0 || (*prio == e.0 && name.to_uppercase() < e.1.to_uppercase()) {

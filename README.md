@@ -12,7 +12,7 @@ file format.
 
 This project is based on **clean-room reverse engineering**. The file format is documented in
 [SCHDOC-FORMAT.md](SCHDOC-FORMAT.md), and the viewer is built from that specification alone
-(Version 2.0).
+(Version 2.1).
 
 **Origin of the information.** The specification is based on publicly available information and on
 analysis of schematic files saved by Altium Designer.
