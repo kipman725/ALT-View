@@ -10,17 +10,40 @@ file format.
 
 ## Clean-room reverse engineering
 
-This project is based on **clean-room reverse engineering**. The file format is documented in
+This project is based on **clean-room reverse engineering**. The schematic file format is documented in
 [SCHDOC-FORMAT.md](SCHDOC-FORMAT.md), and the viewer is built from that specification alone
-(Version 2.1).
+(Version 2.4).
 
-**Origin of the information.** The specification is based on publicly available information and on
-analysis of schematic files saved by Altium Designer.
+**Origin of the information.** The specifications are based on publicly available information and on
+analysis of files saved by Altium Designer. No Altium program code was decompiled or examined.
 
 **Information obtained through decompilation, disassembly or any other analysis of Altium's
 program code is not accepted in this project, even indirectly** (for example knowledge taken from
 another project, document or person that relied on it). Contributions that use such information
 will be rejected. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## File format specifications
+
+The project also publishes unofficial specifications of the other Altium Designer file types. The viewer
+uses only SCHDOC-FORMAT.md; the others are reference documents for those file types.
+
+| Specification | File type | Version |
+|---|---|---|
+| [SCHDOC-FORMAT.md](SCHDOC-FORMAT.md) | `.SchDoc` schematic sheet | 2.4 |
+| [SCHLIB-FORMAT.md](SCHLIB-FORMAT.md) | `.SchLib` schematic library | 0.5 |
+| [HARNESS-FORMAT.md](HARNESS-FORMAT.md) | `.Harness` signal harness definitions | 0.5 |
+| [PCBDOC-FORMAT.md](PCBDOC-FORMAT.md) | `.PcbDoc` PCB document | 0.14 |
+| [PCBLIB-FORMAT.md](PCBLIB-FORMAT.md) | `.PcbLib` PCB footprint library | 0.7 |
+| [PCBDWF-FORMAT.md](PCBDWF-FORMAT.md) | `.PCBDwf` PCB drawing | 0.5 |
+| [STACKUP-FORMAT.md](STACKUP-FORMAT.md) | `.Stackup` layer stack | 0.7 |
+| [RUL-FORMAT.md](RUL-FORMAT.md) | `.RUL` design rules | 0.5 |
+| [CAM-FORMAT.md](CAM-FORMAT.md) | `.Cam` CAMtastic document | 0.6 |
+| [PRJPCB-FORMAT.md](PRJPCB-FORMAT.md) | `.PrjPcb` PCB project | 0.9 |
+| [PRJGRP-FORMAT.md](PRJGRP-FORMAT.md) | `.PrjGrp` / `.DsnWrk` project group | 0.4 |
+| [OUTJOB-FORMAT.md](OUTJOB-FORMAT.md) | `.OutJob` output job | 0.6 |
+| [BOMDOC-FORMAT.md](BOMDOC-FORMAT.md) | `.BomDoc` ActiveBOM document | 0.7 |
+| [INTLIB-FORMAT.md](INTLIB-FORMAT.md) | `.IntLib` integrated library | 0.7 |
+| [LIBPKG-FORMAT.md](LIBPKG-FORMAT.md) | `.LibPkg` integrated library package | 0.6 |
 
 ## Screenshots
 
@@ -152,4 +175,4 @@ project's licence.
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). SCHDOC-FORMAT.md carries its own MIT licence text.
+MIT, see [LICENSE](LICENSE). Each specification (`*-FORMAT.md`) carries its own MIT licence text.
