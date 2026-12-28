@@ -1,13 +1,13 @@
 # Altium Designer `.PrjGrp` / `.DsnWrk` File Format Specification (unofficial)
 
-Version 0.4 (draft)
+Version 0.5 (draft)
 
 **Origin of the information.** This specification is based on publicly available information and on analysis of
 project group files saved by Altium Designer. No Altium program code was decompiled or examined.
 
-**Status.** Unofficial draft. Not produced, endorsed or reviewed by Altium. Altium and Altium Designer are trademarks
-of Altium LLC and its affiliates, used here only to identify the file format. Provided as is, without warranty: it may
-be incomplete or wrong, and later versions of Altium Designer may change the format.
+**Status.** Unofficial draft. Not produced, endorsed or reviewed by Altium. Altium, Altium Designer, CircuitMaker and
+Protel are trademarks of Altium LLC and its affiliates, used here only to identify the file format. Provided as is,
+without warranty: it may be incomplete or wrong, and later versions of Altium Designer may change the format.
 
 **Licence.** MIT License, Copyright (c) 2026 the PRJGRP-FORMAT contributors; full text in the Licence section at the end.
 
@@ -44,8 +44,9 @@ software projects (`.PrjEmb`), FPGA projects (`.PrjFpg`) and core projects (`.Pr
 `.PrjPcb` grammar; §7 lists only what differs.
 
 Not in scope: the `.PrjPcb` project itself (`PRJPCB-FORMAT.md`), the multi-board project (`.PrjMbd`), the harness
-project (`.PrjHar`) and the library package (`.LibPkg`); §7.6 says what a project group needs to know about them.
-Workspace projects (managed online) are not covered (§11 item 8).
+project (`.PrjHar`) and the library package (`.LibPkg`, `LIBPKG-FORMAT.md`); §7.6 says what a project group needs to
+know about them.
+Workspace projects (managed online) are not covered (§11).
 
 §2–§5 apply to every reader and writer of a project group; §6 and §7 cover the projects it lists; §8 describes the
 panel; §9 and §10 collect the requirements for writers and readers; §11 lists what is not yet determined.
@@ -73,11 +74,15 @@ any folder, on any drive (§5.1), and one project can be listed in several group
 
 ### 1.2 Conventions
 
-**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT and MAY are to be interpreted as
-described in RFC 2119.
+**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RECOMMENDED,
+MAY and OPTIONAL are to be interpreted as described in RFC 2119.
 
-**Informative notes.** Paragraphs that begin with "NOTE:" are informative. They give a probable interpretation that is
-not part of the specification.
+**Informative notes.** Paragraphs and table cells beginning "NOTE:" are informative, as is any statement qualified
+by "probably"; they describe a probable interpretation that is not part of the specification.
+
+**Normative references.** RFC 2119; `PRJPCB-FORMAT.md` (grammar, paths and project kinds).
+
+**Citations.** Other specifications of this set are cited by file name, e.g. `SCHDOC-FORMAT.md` §6.1.
 
 **Notation.** `[Name]` is a section header. `<n>` in a section or key name stands for a decimal number written without
 leading zeros, starting at 1. A *key family* is a set of keys that differ only in such a number.
@@ -109,7 +114,7 @@ A project group is one text file. It is not a compound file and has no binary he
 | `.PrjGrp` | older name (§1.4) |
 
 The extension may be written in any letter case. Altium Designer has one document kind for project groups,
-`PROJECTGROUP` (§6.1); whether Altium Designer treats `.PrjGrp` like `.DsnWrk` is not specified (§11 item 1). The
+`PROJECTGROUP` (§6.1); whether Altium Designer treats `.PrjGrp` like `.DsnWrk` is not specified (§11). The
 default project group Altium Designer shows when none has been opened is named `Project Group 1.DsnWrk`.
 
 The file name (without the extension) is the group's name in the *Projects* panel (§8). It is not stored inside the
@@ -122,11 +127,11 @@ A reader MUST check that the text starts with `[ProjectGroup]` (§10).
 * A project group file has **no** byte order mark. Its text is 7-bit ASCII where every path is ASCII.
 * By contrast, `.PrjPcb` files written by recent releases start with a UTF-8 BOM (`PRJPCB-FORMAT.md` §2.2).
 * Altium Designer 26 writes a group without BOM. Altium Designer saves the active project group when it exits.
-* The encoding of a path with non-ASCII characters is not specified (§11 item 2).
+* The encoding of a path with non-ASCII characters is not specified (§11).
 
-A reader MUST accept a UTF-8 BOM and ignore it, and SHOULD decode text without BOM as the ANSI code page of the
-machine (cp1252 on Western systems), as for `.PrjPcb` (`PRJPCB-FORMAT.md` §2.2). A writer SHOULD write plain ASCII
-without BOM.
+A reader MUST accept a UTF-8 BOM and ignore it, and SHOULD decode text without BOM as `PRJPCB-FORMAT.md` §2.2
+specifies: as UTF-8 when the bytes are valid UTF-8, otherwise in the ANSI code page of the machine (cp1252 on Western
+systems). A writer SHOULD write plain ASCII without BOM.
 
 ### 2.3 Line ends
 
@@ -152,12 +157,12 @@ The grammar is that of `PRJPCB-FORMAT.md` §3.1: section headers `[Name]`, key l
 Files saved by earlier releases contain no blank lines. Altium Designer 26 writes one blank line between
 `[ProjectGroup]` and `[Project1]` and none after the last section (`[ProjectGroup]`, `Version=1.0`, empty line,
 `[Project1]`, `ProjectPath=…`). Whether it writes a blank line between two `[Project<n>]` sections is not specified
-(§11 item 3). Readers MUST ignore blank lines.
+(§11). Readers MUST ignore blank lines.
 
 ### 3.2 Names and letter case
 
 Section and key names are written in fixed letter case: `ProjectGroup`, `Version`, `Project<n>`, `ProjectPath`.
-Whether Altium Designer matches them case-sensitively in a project group is not specified (§11 item 5); a reader
+Whether Altium Designer matches them case-sensitively in a project group is not specified (§11); a reader
 SHOULD match names case-sensitively, as for `.PrjPcb`, where Altium Designer ignores lowercase section names
 (`PRJPCB-FORMAT.md` §3.2).
 
@@ -165,7 +170,7 @@ SHOULD match names case-sensitively, as for `.PrjPcb`, where Altium Designer ign
 
 `[Project<n>]` sections are numbered from 1 without gaps. The order of the projects in the group is the number order
 (§4.2). Altium Designer reads a numbered family of a `.PrjPcb` by counting up from 1 and stops at the first missing
-number (`PRJPCB-FORMAT.md` §3.5); whether it does the same for `[Project<n>]` is not specified (§11 item 4). Readers
+number (`PRJPCB-FORMAT.md` §3.5); whether it does the same for `[Project<n>]` is not specified (§11). Readers
 SHOULD read from 1 up to the first gap and MAY warn about sections after it; writers MUST number without gaps.
 
 ---
@@ -196,7 +201,7 @@ A project section has exactly one key. A group may list any number of projects. 
 `[ProjectGroup]` and `Version=1.0`) is a valid group.
 
 Files saved by Altium Designer do not list the same project twice (compared by case-insensitive path); how a duplicate
-entry is handled is not specified (§11 item 6).
+entry is handled is not specified (§11).
 
 ---
 
@@ -240,7 +245,7 @@ paths resolve normally.
 ### 5.3 Missing projects
 
 A group may list a project file that does not exist; this is not a format error. How Altium Designer shows such a
-project, and whether it keeps it when it saves the group, is not specified (§11 item 6). Readers SHOULD show a missing
+project, and whether it keeps it when it saves the group, is not specified (§11). Readers SHOULD show a missing
 project rather than hide it, and MUST keep it when re-writing the file.
 
 ### 5.4 How Altium writes paths
@@ -260,12 +265,12 @@ group lists projects of any kind (§1.1).
 ### 6.1 Extension to kind
 
 The kind names in the fourth column are Altium Designer's internal document kinds. Which kind Altium Designer assigns
-to each extension when it reads a group is not specified (§11 item 1).
+to each extension when it reads a group is not specified (§11).
 
 | Extension | Project kind | Altium document kind | Spec |
 |---|---|---|---|
 | `.PrjPcb` | PCB project | `PCBPROJECT` | `PRJPCB-FORMAT.md` |
-| `.LibPkg` | library package | (an integrated-library project) | separate specification |
+| `.LibPkg` | library package | (an integrated-library project) | `LIBPKG-FORMAT.md` |
 | `.PrjMbd` | multi-board project | (a multi-board kind) | out of scope, §7.6 |
 | `.PrjScr` | script project | `SCRIPTPROJECT` | §7.2 |
 | `.PrjCor` | core project | `COREPROJECT` | §7.5 |
@@ -274,7 +279,7 @@ to each extension when it reads a group is not specified (§11 item 1).
 | `.PrjHar` | harness project | (a harness kind) | §7.6 |
 
 Every `.PrjScr` file is a script project and every `.PrjPcb` file lists schematic and PCB documents. Whether a group
-can list `.PrjEmb`, `.PrjFpg` or `.PrjHar` projects is not specified (§11 item 11).
+can list `.PrjEmb`, `.PrjFpg` or `.PrjHar` projects is not specified (§11).
 
 A project group and a free-documents list are the two containers above projects: the *Projects* panel also shows a
 **Free Documents** node for documents that are open but belong to no project. It is a panel construct and is not
@@ -341,7 +346,7 @@ for script files are the `EDITSCRIPT` family (`EDITSCRIPTDS`, `EDITSCRIPTDSFORM`
 decides.
 
 What Altium Designer writes when it saves a script project (the keys it adds, BOM and line ends) is not specified
-(§11 item 10).
+(§11).
 
 ### 7.3 `.PrjEmb` (embedded software project)
 
@@ -400,17 +405,17 @@ of §7.1. There is no `[Configuration<n>]`. Further content of the kind is not s
 ### 7.6 Kinds a group lists that are specified elsewhere
 
 * **`.LibPkg`**, the library package, is a project that lists libraries (`.SchLib`, `.PcbLib`, …). It has the
-  `.PrjPcb` grammar. Its own specification is separate.
+  `.PrjPcb` grammar and is specified in `LIBPKG-FORMAT.md`.
 * **`.PrjMbd`**, the multi-board project, lists `.PrjPcb` projects and `.MbsDoc`/`.MbaDoc` documents. It has the
   `.PrjPcb` grammar, with `[Design]` then `[Preferences]`, and may start with a UTF-8 BOM. A group lists a `.PrjMbd`
   next to the PCB projects it joins. Not specified here.
 * **`.PrjHar`**, the harness project, has the `.PrjPcb` grammar, starts with a UTF-8 BOM and lists `.WirDoc`,
-  `.LdrDoc`, `.HarDwf` and `.BomDoc` documents.
+  `.LdrDoc`, `.HarDwf` and `.BomDoc` documents (`BOMDOC-FORMAT.md`). Not specified here.
 
 ### 7.7 Legacy project kinds
 
 Current Altium Designer documentation does not describe `.PrjEmb`, `.PrjFpg` or `.PrjCor`; files of these kinds come
-from earlier releases. Whether Altium Designer 26 opens such a project for editing is not specified (§11 item 9). A
+from earlier releases. Whether Altium Designer 26 opens such a project for editing is not specified (§11). A
 reader that only lists projects needs none of this content.
 
 ---
@@ -475,19 +480,21 @@ ProjectPath=<folder>\<project>.PrjPcb
 
 ## 11. Unresolved aspects
 
-| # | Topic | What is undetermined | § |
-|---|---|---|---|
-| 1 | Loading | Whether Altium Designer loads a `.PrjGrp` file like a `.DsnWrk` file, and which document kind it assigns to each project extension | 2.1, 6.1 |
-| 2 | Encoding | The encoding of a project path with non-ASCII characters | 2.2 |
-| 3 | Blank lines | Whether Altium Designer 26 writes a blank line between two `[Project<n>]` sections | 3.1 |
-| 4 | Numbering | What Altium Designer does with a gap in the numbering (`[Project1]`, `[Project3]`) | 3.3 |
-| 5 | Letter case | Whether section and key names of a group are case-sensitive | 3.2 |
-| 6 | Missing and duplicate projects | How Altium Designer shows a missing project, whether it keeps it when it saves the group, and how it handles a duplicate entry | 4.2, 5.3 |
-| 7 | Other keys | Whether keys other than `ProjectPath` are tolerated and kept | 4.2 |
-| 8 | Workspace projects | Whether, and how, a group can list a Workspace project | 1.0, 8 |
-| 9 | Legacy kinds | Whether Altium Designer 26 opens a `.PrjEmb`, `.PrjFpg` or `.PrjCor`; the content of the `[Generic_…]` sections of those kinds | 7.3, 7.4, 7.7 |
-| 10 | Script projects | What Altium Designer writes when it saves a script project: keys added, BOM, line ends | 7.2 |
-| 11 | Listed kinds | Whether a group can list `.PrjEmb`, `.PrjFpg` or `.PrjHar` projects | 6.1 |
+The following aspects are not determined by this specification.
+
+| Topic | What is undetermined | Section |
+|---|---|---|
+| Loading | Whether Altium Designer loads a `.PrjGrp` file like a `.DsnWrk` file, and which document kind it assigns to each project extension | §2.1, §6.1 |
+| Encoding | The encoding of a project path with non-ASCII characters | §2.2 |
+| Blank lines | Whether Altium Designer 26 writes a blank line between two `[Project<n>]` sections | §3.1 |
+| Numbering | What Altium Designer does with a gap in the numbering (`[Project1]`, `[Project3]`) | §3.3 |
+| Letter case | Whether section and key names of a group are case-sensitive | §3.2 |
+| Missing and duplicate projects | How Altium Designer shows a missing project, whether it keeps it when it saves the group, and how it handles a duplicate entry | §4.2, §5.3 |
+| Other keys | Whether keys other than `ProjectPath` are tolerated and kept | §4.2 |
+| Workspace projects | Whether, and how, a group can list a Workspace project | §1.0, §8 |
+| Legacy kinds | Whether Altium Designer 26 opens a `.PrjEmb`, `.PrjFpg` or `.PrjCor`; the content of the `[Generic_…]` sections of those kinds | §7.3, §7.4, §7.7 |
+| Script projects | What Altium Designer writes when it saves a script project: keys added, BOM, line ends | §7.2 |
+| Listed kinds | Whether a group can list `.PrjEmb`, `.PrjFpg` or `.PrjHar` projects | §6.1 |
 
 ---
 
@@ -496,7 +503,7 @@ ProjectPath=<folder>\<project>.PrjPcb
 | Extension | Altium name | Notes | § |
 |---|---|---|---|
 | `.PrjPcb` | PCB project | the common project | `PRJPCB-FORMAT.md` |
-| `.LibPkg` | library package | libraries compiled to an integrated library | 7.6 |
+| `.LibPkg` | library package | libraries compiled to an integrated library | `LIBPKG-FORMAT.md` |
 | `.PrjScr` | script project | scripts, forms | 7.2 |
 | `.PrjMbd` | multi-board project | boards, harnesses, enclosure | 7.6 |
 | `.PrjHar` | harness project | wiring and layout drawings | 7.6 |

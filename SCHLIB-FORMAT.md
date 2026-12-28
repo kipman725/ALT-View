@@ -1,19 +1,19 @@
 # Altium Designer `.SchLib` File Format Specification (unofficial)
 
-Version 0.5 (draft)
+Version 0.6 (draft)
 
 **Origin of the information.** This specification is based on publicly available information and on analysis of
 schematic library files saved by Altium Designer. No Altium program code was decompiled or examined.
 
-**Status.** Unofficial draft. Not produced, endorsed or reviewed by Altium. Altium, Altium Designer and Protel are
-trademarks of Altium LLC and its affiliates, used here only to identify the file format. Provided as is, without
+**Status.** Unofficial draft. Not produced, endorsed or reviewed by Altium. Altium, Altium Designer, CircuitMaker and
+Protel are trademarks of Altium LLC and its affiliates, used here only to identify the file format. Provided as is, without
 warranty: it may be incomplete or wrong, and later versions of Altium Designer may change the format.
 
 **Licence.** MIT License, Copyright (c) 2026 the SCHLIB-FORMAT contributors; full text in the Licence section at the end.
 
 **Companion document.** A `.SchLib` stores the same objects as a `.SchDoc` sheet, in the same record syntax. This
-document therefore specifies only what is particular to the library file and refers to `SCHDOC-FORMAT.md` (written
-"SchDoc §n") for everything shared: record framing, value encoding, the field tables of the shared records, enumerations.
+document therefore specifies only what is particular to the library file and refers to `SCHDOC-FORMAT.md` for everything
+shared: record framing, value encoding, the field tables of the shared records, enumerations.
 
 ## Contents
 
@@ -48,11 +48,12 @@ rules that link the pieces together (storage names, `SectionKeys`, aliases, part
 is interoperability: to allow independently developed software to read schematic libraries saved by Altium Designer and
 to write libraries that Altium Designer opens. It describes the data in the files only, not the Altium Designer program.
 
-The objects inside a component (graphics, parameters, designator, model links) are the objects of SchDoc §6; their
-fields are not repeated here. Section 13 states how a library symbol becomes a placed component (SchDoc §7).
+The objects inside a component (graphics, parameters, designator, model links) are the objects of `SCHDOC-FORMAT.md` §6; their
+fields are not repeated here. Section 13 states how a library symbol becomes a placed component (`SCHDOC-FORMAT.md` §7).
 
-`.SchLib` is not the integrated library (`.IntLib`), the database library (`.DbLib`) or the library package (`.LibPkg`);
-those are separate formats and out of scope.
+`.SchLib` is not the integrated library (`.IntLib`, specified in `INTLIB-FORMAT.md`), the database library (`.DbLib`)
+or the library package (`.LibPkg`, specified in `LIBPKG-FORMAT.md`); those are separate formats and out of scope of this
+document.
 
 ### 1.1 Overview
 
@@ -61,7 +62,7 @@ A `.SchLib` file holds a list of **components** (symbols; an Altium Designer *co
 
 ```
 FileHeader                       library header: one text record (§4), lists every component
-Storage                          embedded images, same format as SchDoc §2.5
+Storage                          embedded images, same format as `SCHDOC-FORMAT.md` §2.5
 SectionKeys                      only when a component name is longer than 31 characters (§2.3)
 <component storage 1>/Data       the component's records (§5): text records and binary pin records
 <component storage 1>/Pin…       pin auxiliary streams (§8), only when needed
@@ -75,15 +76,18 @@ component), except that pins are **binary** records (§7), and some per-pin data
 
 ### 1.2 Conventions
 
-**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT and MAY are to be interpreted as
-described in RFC 2119.
+**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT,
+RECOMMENDED, MAY and OPTIONAL are to be interpreted as described in RFC 2119.
+
+**Informative notes.** Paragraphs and table cells beginning "NOTE:" are informative, as is any statement qualified by
+"probably"; they describe a probable interpretation that is not part of the specification.
 
 **Altium-written files.** Statements about what Altium Designer writes apply to files saved by Altium Designer. Files
 written by other tools may differ. Typical signs of another writer: a header `UniqueID` that is not 8 letters A–Z
 (e.g. `ABCD1234`), a binary pin record whose first four bytes are not `02 00 00 00`, keys in an order that Altium
 Designer never writes, and files that carry no `Storage` stream.
 
-**Numbers and units.** Coordinates are in DXP units (1 unit = 10 mil = 0.254 mm) unless stated otherwise (SchDoc §4.2);
+**Numbers and units.** Coordinates are in DXP units (1 unit = 10 mil = 0.254 mm) unless stated otherwise (`SCHDOC-FORMAT.md` §4.2);
 binary pin coordinates are whole units, their fractions are in the `PinFrac` stream (§8.2). Byte values are hexadecimal
 with a `0x` prefix or in `XX XX` form. "cp1252" is the Windows ANSI code page 1252. All multi-byte integers in binary
 structures are little-endian.
@@ -95,8 +99,10 @@ records of one `Data` stream, from 0 (§8).
 **Notation.** `<n>` in a key name stands for a decimal number without leading zeros, starting at 0 (`LibRef<n>` =
 `LibRef0`, `LibRef1`, …) unless stated otherwise.
 
-**Normative references.** Microsoft Compound File Binary File Format; zlib (RFC 1950) and deflate (RFC 1951); UTF-16LE
-and UTF-8 (Unicode); Windows ANSI code pages.
+**Normative references.** RFC 2119; the compound file format ([MS-CFB]); zlib (RFC 1950) and deflate (RFC 1951);
+UTF-16LE and UTF-8 (Unicode); Windows ANSI code pages; `SCHDOC-FORMAT.md`.
+
+**Citations.** Other specifications of this set are cited by file name, e.g. `SCHDOC-FORMAT.md` §6.1.
 
 ### 1.3 Conformance
 
@@ -108,26 +114,30 @@ and UTF-8 (Unicode); Windows ANSI code pages.
 
 ### 1.4 Versions and eras
 
-The library header carries the same two markers as a sheet header (SchDoc §1.4): `MinorVersion` and the **key-case
-style** (upper-case keys versus mixed case). Library files fall into these eras:
+The library header carries the same two markers as a sheet header (`SCHDOC-FORMAT.md` §1.4): `MinorVersion` and the
+**key-case style** (upper-case keys versus mixed case). Library files use the era labels of `SCHDOC-FORMAT.md` §1.4,
+with the same boundaries:
 
-| Era | Header keys | `MinorVersion` | `UniqueID` | Root CLSID | Altium Designer releases (approximate) |
+| Era | Header keys | `MinorVersion` | Header `UniqueID` | Root CLSID | Altium Designer releases (approximate) |
 |---|---|---|---|---|---|
-| E0 | `HEADER`, `WEIGHT` (UPPER) | absent | no | zero | DXP 2004 … Altium Designer 6 |
-| E1 | UPPER | 1 | no | zero | Altium Designer 6 … 13 |
-| E2a | UPPER | 2 | yes | zero | Altium Designer 13 … 18 |
-| E2b | `Weight`, `UniqueID` (mixed) | 2 | yes | random GUID | Altium Designer 19 … 21 |
+| E0 | `HEADER`, `WEIGHT` (UPPER) | absent or 1 | no | zero | DXP 2004 … Altium Designer 10/13 |
+| E1 | UPPER | 2 | yes | zero | Altium Designer 13 … 18 |
+| E2 | `Weight`, `UniqueID` (mixed) | 2 | yes | random GUID | Altium Designer 19 … 21 |
 | E3 | mixed | 3, 4, 6, 7, 8, 9 | yes | random GUID (zero in some third-party files, §2.2) | Altium Designer 21 … 26 |
 
+* `MinorVersion=1` is known only in library headers, not in sheets; such files belong to E0. Unlike E0 files without
+  `MinorVersion`, their records carry `IndexInSheet` (§5.4, §6).
 * Altium Designer 26 writes `MinorVersion=9` into a `.SchLib`; this differs from the `.SchDoc`, which it writes with
-  `MinorVersion=13` (SchDoc §1.4). A library's `MinorVersion` and the `MinorVersion` of the records it contains are not
+  `MinorVersion=13` (`SCHDOC-FORMAT.md` §1.4). A library's `MinorVersion` and the `MinorVersion` of the records it contains are not
   tied to each other: the records inside a `Data` stream follow the key-case of the header.
 * Key case does not mix inside one file's header and `Data` streams in Altium-written files.
-* A reader detects the era from the header (`MinorVersion`, key case) and MUST accept all eras.
-* Differences that matter to readers: E0–E2a write all keys in upper case (`LIBREFERENCE`, `OWNERPARTID`,
-  `LOCATION.X`); E1 and later write `%UTF8%` twins for non-ASCII text (SchDoc §4.6) — in files of E0 and E1 non-ASCII
-  text is bare ANSI; the pin auxiliary streams `PinSymbolLineWidth` and `PinPackageLength` are written for **every** pin
-  in many E2 files and almost never in E3 (§8.3, §8.4).
+* A reader detects the era from the header: no `MinorVersion` or `MinorVersion=1` → E0; `MinorVersion=2` with
+  `WEIGHT` → E1, with `Weight` → E2; `MinorVersion ≥ 3` → E3. It MUST accept all eras.
+* Differences that matter to readers: E0 and E1 write all keys in upper case (`LIBREFERENCE`, `OWNERPARTID`,
+  `LOCATION.X`); E1 and later write a `%UTF8%` twin for every value with a character above `~` (U+007E)
+  (`SCHDOC-FORMAT.md` §4.6), while E0 files hold such text as bare ANSI; the pin auxiliary streams `PinSymbolLineWidth`
+  and `PinPackageLength` are written for **every** pin in many files of `MinorVersion` 1 and 2 (E0 to E2); E3 files
+  hold entries only for pins with a non-default value (§8.3, §8.4).
 
 ---
 
@@ -135,7 +145,7 @@ style** (upper-case keys versus mixed case). Library files fall into these eras:
 
 ### 2.1 Compound file header
 
-Every Altium-written library is a compound file (OLE2/CFB) with the header of SchDoc §2.1: signature
+Every Altium-written library is a compound file (OLE2/CFB) with the header of `SCHDOC-FORMAT.md` §2.1: signature
 `D0 CF 11 E0 A1 B1 1A E1`, header CLSID zero, version 3 (512-byte sectors), mini-sector size 64, mini-stream cutoff 4096.
 Streams smaller than 4096 bytes live in the mini stream. Readers MUST follow the DIFAT and FAT chains; the on-disk
 sector layout carries no meaning.
@@ -154,7 +164,7 @@ which are children of the component's storage. No deeper nesting occurs.
 | `<name>/Data` | stream | every component storage | component records (§5) |
 | `<name>/PinFrac` | stream | when needed | pin coordinate fractions (§8.2) |
 | `<name>/PinSymbolLineWidth` | stream | when needed | pin symbol line width (§8.3) |
-| `<name>/PinPackageLength` | stream | older files | pin package length (§8.4) |
+| `<name>/PinPackageLength` | stream | when needed | pin package length (§8.4) |
 | `<name>/PinTextData` | stream | when needed | custom pin text position and font (§8.5) |
 | `<name>/PinWideText` | stream | when needed | full Unicode pin text (§8.6) |
 | `<name>/PinFunctionData` | stream | when needed | alternate pin functions (§8.7) |
@@ -165,7 +175,7 @@ which are children of the component's storage. No deeper nesting occurs.
 * The stream order inside the file is the order in which the writer created the directory entries: Altium Designer
   writes `FileHeader`, then for each component in header order its storage with `Data` and the side streams, then
   `SectionKeys` (when present), then `Storage`. Directory order carries no meaning (§15).
-* **Root CLSID**: E2b and E3 files carry a random GUID per file; E0, E1 and E2a files have zero. Altium Designer 26
+* **Root CLSID**: E2 and E3 files carry a random GUID per file; E0 and E1 files have zero. Altium Designer 26
   writes a random CLSID. It carries no meaning.
 * No stream written by Altium Designer is 0 bytes.
 
@@ -200,8 +210,9 @@ When Altium Designer saves a library:
   `[`, `]`, `~`, digits, letters, non-ASCII letters (the file's ANSI code page). A trailing space of the component name
   is removed (`Tail ` is stored as `Tail` in both the header and the storage).
 * The header `LibRef<n>` and `RECORD=1` `LibReference` keep the original characters (`x\y`, `"quo"`, `a<b>c`, `G!H`),
-  except that the pipe `|` (which would break the key=value text) is stored as the broken bar `¦` (U+00A6; the ANSI
-  byte of the file's code page) in both places.
+  except that the pipe `|` (which would break the key=value text) is stored with the pipe stand-ins of
+  `SCHDOC-FORMAT.md` §4.7 in both places: byte 0x8E in the ANSI value and the broken bar `¦` (U+00A6) in its
+  `%UTF8%` twin (`a|b` → `%UTF8%LibRef<n>=a¦b`, `LibRef<n>=a` 0x8E `b`).
 * **Collisions lose data.** `x/y` and `x\y` both map to the storage `x_y`; `a:b` and `a|b` both map to `a_b`. Altium
   Designer writes one storage for each such group, holding the component added last, while the header still lists
   every component. A writer MUST NOT rely on Altium Designer to detect this: make the storage names distinct. When
@@ -228,7 +239,7 @@ When Altium Designer saves a library:
 
 ### 2.4 `Storage` stream: embedded images
 
-The `Storage` stream of a library has exactly the layout of SchDoc §2.5: header `|HEADER=Icon storage` (+ `|Weight=N`
+The `Storage` stream of a library has exactly the layout of `SCHDOC-FORMAT.md` §2.5: header `|HEADER=Icon storage` (+ `|Weight=N`
 when N > 0) and N image records (flags 1, tag `0xD0`, name, zlib stream, BMP data). Images are referenced by the
 `FileName` of `RECORD=30` records in component `Data` streams; an image name may be an absolute path. The stream is
 empty (25 bytes) in most libraries; a file without a `Storage` stream MUST be treated as "no images".
@@ -251,7 +262,8 @@ A reader MUST report an error for a `FileHeader` stream that does not start with
 
 ### 3.1 Record framing
 
-All streams except `Storage` and the compound file itself use the framing of SchDoc §3.1:
+Every stream uses the framing of `SCHDOC-FORMAT.md` §3.1, `Storage` included (its image records are binary records,
+below):
 
 ```
 record := [u24 payload_length][u8 flags][payload]
@@ -259,21 +271,21 @@ stream := record*
 ```
 
 * **flags = 0**: text record. The payload is `|KEY=VALUE|KEY=VALUE…` and ends with exactly one NUL byte that is
-  counted in `payload_length` (SchDoc §3.2). The component's `Data` stream, `FileHeader`, `SectionKeys` and the header
+  counted in `payload_length` (`SCHDOC-FORMAT.md` §3.2). The component's `Data` stream, `FileHeader`, `SectionKeys` and the header
   record of every auxiliary stream use text records.
 * **flags = 1**: binary record. In `Data` streams only the **pin** (§7) is binary (§7.2 covers damaged first bytes). In
   the auxiliary streams (§8) every record after the header is binary with flags 1. `Storage` records are binary with
-  flags 1 as in SchDoc §2.5.
+  flags 1 as in `SCHDOC-FORMAT.md` §2.5.
 * A `FileHeader` with flags other than 0 does not occur in Altium-written files.
-* The length is a genuine 24-bit value (SchDoc §3.1).
+* The length is a genuine 24-bit value (`SCHDOC-FORMAT.md` §3.1).
 
 ### 3.2 Text payload and values
 
 The payload syntax, the value types, the coordinate-with-`_Frac` encoding, the `%UTF8%` twin keys, the pipe stand-ins
-and the `~` escapes are those of SchDoc §3.2 and §4. In particular:
+and the `~` escapes are those of `SCHDOC-FORMAT.md` §3.2 and §4. In particular:
 
-* keys of E0–E2a files are upper case, those of later files mixed case (§1.4);
-* non-ASCII text has a `%UTF8%<Key>` twin followed by an ANSI `<Key>` (E1 and later);
+* keys of E0 and E1 files are upper case, those of later files mixed case (§1.4);
+* a value with a character above `~` (U+007E) has a `%UTF8%<Key>` twin followed by an ANSI `<Key>` (E1 and later);
 * a coordinate is `<Key>` (whole units) + `<Key>_Frac` (1/100 000 unit) for `Location.X`, `Corner.X`, `X<n>`, …
 
 ### 3.3 Binary strings
@@ -332,13 +344,14 @@ record of a `.SchDoc` for the document-level settings, and it carries the compon
 
 ### 4.1 Key order (E3)
 
-`HEADER, Weight, MinorVersion, UniqueID, FontIdCount, {Size<k>, [Italic<k>], [Bold<k>], [Underline<k>], [StrikeOut<k>],
-[Rotation<k>], FontName<k>}…, UseMBCS, IsBOC, SheetStyle, BorderOn, SheetNumberSpaceSize, AreaColor, SnapGridOn,
+`HEADER, Weight, MinorVersion, UniqueID, FontIdCount, {Size<k>, [Rotation<k>], [Underline<k>], [Italic<k>], [Bold<k>],
+[StrikeOut<k>], [%UTF8%FontName<k>], FontName<k>}…, UseMBCS, IsBOC, SheetStyle, BorderOn, SheetNumberSpaceSize, AreaColor, SnapGridOn,
 SnapGridSize, [SnapGridSize_Frac], VisibleGridOn, VisibleGridSize, [VisibleGridSize_Frac], CustomX, [CustomX_Frac],
 CustomY, [CustomY_Frac], UseCustomSheet, ReferenceZonesOn, Display_Unit, CompCount, {LibRef<n>, [CompDescr<n>],
-PartCount<n>, [AliasCount<n>, Comp<n>Alias<m>…]}…, [AlwaysShowCD]`. The font attribute order `Size, Italic, Bold, …,
-FontName` is that of Altium Designer 19 and later; earlier files use the order `Size, Underline, FontName`.
-Keys in E0–E2a are upper case, with the same order.
+PartCount<n>, [AliasCount<n>, Comp<n>Alias<m>…]}…, [AlwaysShowCD]`. The font table is the font table of a sheet, with
+the per-font key order of `SCHDOC-FORMAT.md` §6.31.2 (`Size, Rotation, Underline, Italic, Bold, StrikeOut, FontName`,
+each flag written only when set); libraries of every era use that order. Readers MUST read the table by
+key name and number, in any order. Keys in E0 and E1 are upper case, with the same order.
 
 ### 4.2 Keys
 
@@ -347,18 +360,18 @@ Keys in E0–E2a are upper case, with the same order.
 | `HEADER` | str | `Protel for Windows - Schematic Library Editor Binary File Version 5.0` (the ASCII form says `Ascii`) |
 | `Weight` | int | **1 + total number of records in all component `Data` streams**. Not a count of header records. Files of other writers may hold other values; see §14.2 for what Altium Designer does with a wrong value |
 | `MinorVersion` | int | §1.4; absent in E0 |
-| `UniqueID` | 8 letters | library id (A–Z); absent before E2 |
+| `UniqueID` | 8 letters | library id (A–Z); absent in E0 |
 | `FontIdCount` | int | number of fonts in the font table; `Size<k>`, `FontName<k>` … follow for k = 1… (1-based) |
-| `Size<k>`, `FontName<k>`, `Italic<k>`, `Bold<k>`, `Underline<k>`, `StrikeOut<k>`, `Rotation<k>` | | font table of the library: the fonts `FontID` of the records of all components refer to (SchDoc §6.31.2). `FontID` refers to the **library's** table |
+| `Size<k>`, `FontName<k>`, `Italic<k>`, `Bold<k>`, `Underline<k>`, `StrikeOut<k>`, `Rotation<k>` | | font table of the library: the fonts `FontID` of the records of all components refer to (`SCHDOC-FORMAT.md` §6.31.2). `FontID` refers to the **library's** table |
 | `UseMBCS` | bool | `T` |
-| `IsBOC` | bool | normally `T` (SchDoc §4.2) |
-| `SheetStyle` | enum | normally 9; 4 and 6 occur (SchDoc §6.31.3) |
+| `IsBOC` | bool | normally `T` (`SCHDOC-FORMAT.md` §4.2) |
+| `SheetStyle` | enum | normally 9; 4 and 6 occur (`SCHDOC-FORMAT.md` §6.31.3) |
 | `BorderOn`, `SnapGridOn`, `VisibleGridOn`, `UseCustomSheet`, `ReferenceZonesOn` | bool | `T` |
 | `SheetNumberSpaceSize` | int | 12 or 4 |
 | `AreaColor` | colour | normally `16317695`; `16777215` occurs |
 | `SnapGridSize`, `VisibleGridSize` | coord | grid in DXP units (e.g. 10 = 100 mil), optional `_Frac` |
 | `CustomX`, `CustomY` | coord | custom sheet size (typically 18 000) |
-| `Display_Unit` | enum | 0, 1, 2, 3 or 4 (SchDoc §6.31, unit system) |
+| `Display_Unit` | enum | 0, 1, 2, 3 or 4 (`SCHDOC-FORMAT.md` §6.31, unit system) |
 | `CompCount` | int | **number of components**: equals the number of component storages (exceptions and Altium Designer's handling: §14.2) |
 | `LibRef<n>` | str | name of component n (0-based, the `LibReference` of its `RECORD=1`) |
 | `CompDescr<n>` | str | component description; present only when the component has one. `%UTF8%CompDescr<n>` twin |
@@ -386,39 +399,44 @@ are as in a sheet. The record ids that occur in a library:
 
 | `RECORD` | Object | Specified in |
 |---|---|---|
-| 1 | Component (first record of each stream) | §6, SchDoc §6.1 |
-| 2 | Pin, **binary** | §7 (the text form, SchDoc §6.2, occurs only in the ASCII form, §2.5, and as writer input, §14.1) |
-| 3 | IEEE symbol | SchDoc §6.3 |
-| 4 | Label | SchDoc §6.4 |
-| 5 | Bezier | SchDoc §6.5 |
-| 6 | Polyline | SchDoc §6.6 |
-| 7 | Polygon | SchDoc §6.7 |
-| 8 | Ellipse | SchDoc §6.8 |
-| 9 | Pie | SchDoc §6.9 |
-| 10 | Rounded rectangle | SchDoc §6.10 |
-| 11 | Elliptical arc | SchDoc §6.11 |
-| 12 | Arc | SchDoc §6.12 |
-| 13 | Line | SchDoc §6.13 |
-| 14 | Rectangle | SchDoc §6.14 |
-| 30 | Image | SchDoc §6.30 |
-| 34 | Designator | §10, SchDoc §6.34 |
-| 41 | Parameter (incl. Comment) | §10, SchDoc §6.41 |
-| 44 | Implementation list | §11, SchDoc §6.44 |
-| 45 | Implementation (model link) | §11, SchDoc §6.45 |
-| 46 | Map-definer list | §11, SchDoc §6.46 |
-| 47 | Map definer | §11, SchDoc §6.47 |
-| 48 | Implementation parameters | §11, SchDoc §6.48 |
+| 1 | Component (first record of each stream) | §6, `SCHDOC-FORMAT.md` §6.1 |
+| 2 | Pin, **binary** | §7 (the text form, `SCHDOC-FORMAT.md` §6.2, occurs only in the ASCII form, §2.5, and as writer input, §14.1) |
+| 3 | IEEE symbol | `SCHDOC-FORMAT.md` §6.3 |
+| 4 | Label | `SCHDOC-FORMAT.md` §6.4 |
+| 5 | Bezier | `SCHDOC-FORMAT.md` §6.5 |
+| 6 | Polyline | `SCHDOC-FORMAT.md` §6.6 |
+| 7 | Polygon | `SCHDOC-FORMAT.md` §6.7 |
+| 8 | Ellipse | `SCHDOC-FORMAT.md` §6.8 |
+| 9 | Pie | `SCHDOC-FORMAT.md` §6.9 |
+| 10 | Rounded rectangle | `SCHDOC-FORMAT.md` §6.10 |
+| 11 | Elliptical arc | `SCHDOC-FORMAT.md` §6.11 |
+| 12 | Arc | `SCHDOC-FORMAT.md` §6.12 |
+| 13 | Line | `SCHDOC-FORMAT.md` §6.13 |
+| 14 | Rectangle | `SCHDOC-FORMAT.md` §6.14 |
+| 28 | Text frame | §5.1, `SCHDOC-FORMAT.md` §6.28 |
+| 30 | Image | `SCHDOC-FORMAT.md` §6.30 |
+| 34 | Designator | §10, `SCHDOC-FORMAT.md` §6.34 |
+| 41 | Parameter (incl. Comment) | §10, `SCHDOC-FORMAT.md` §6.41 |
+| 44 | Implementation list | §11, `SCHDOC-FORMAT.md` §6.44 |
+| 45 | Implementation (model link) | §11, `SCHDOC-FORMAT.md` §6.45 |
+| 46 | Map-definer list | §11, `SCHDOC-FORMAT.md` §6.46 |
+| 47 | Map definer | §11, `SCHDOC-FORMAT.md` §6.47 |
+| 48 | Implementation parameters | §11, `SCHDOC-FORMAT.md` §6.48 |
 
-No other record id occurs in an Altium-written library. In particular the sheet-only records (wires, ports, power
-ports, net labels, junctions, sheet symbols, notes, text frames, hyperlinks) never occur in a library; a reader MAY treat
-them as unknown records and preserve them. Text records of unknown id MUST be preserved by a pass-through writer (§14.5).
+No other record id is known in an Altium-written library. The sheet-only records (wires, ports, power ports, net
+labels, junctions, sheet symbols, notes, hyperlinks) do not occur in a library; a reader MAY treat them as unknown records
+and preserve them. A component MAY own text frames (`RECORD=28`): Altium Designer 26 writes each as a text record of
+the component's `Data` stream with the keys and key order of a sheet text frame (`SCHDOC-FORMAT.md` §6.28), owned
+implicitly like the other graphics (§5.2), with `IsNotAccesible=T`, `IndexInSheet`, `OwnerPartId` and
+`OwnerPartDisplayMode` as for a rectangle, and a `UniqueID`; its `FontID` refers to the library's font table (§4.1).
+Placing the component copies each text frame as a child of the placed part (§13). Text records of unknown id MUST be preserved by a pass-through writer (§14.5).
 
 ### 5.2 Ownership: `OwnerIndex` and the implicit owner
 
 * The component (record 0) owns its graphics, pins, designator, comment and parameters **implicitly**: these records
   carry **no `OwnerIndex`**.
 * A record that belongs to another record carries `OwnerIndex=<record index of the owner>` with the index counted in the
-  `Data` stream, unlike a sheet where `OwnerIndex` counts objects after the header (SchDoc §5.2):
+  `Data` stream, unlike a sheet where `OwnerIndex` counts objects after the header (`SCHDOC-FORMAT.md` §5.2):
 
 | Record | `OwnerIndex` refers to |
 |---|---|
@@ -452,49 +470,50 @@ writes header `PartCount=1`; Altium Designer 26 writes `PartCount=2` and the oth
 
 ### 5.4 `IndexInSheet`
 
-`IndexInSheet` is written on graphics and parameters as in a sheet (SchDoc §5.3): the position of the object among the
+`IndexInSheet` is written on graphics and parameters as in a sheet (`SCHDOC-FORMAT.md` §5.3): the position of the object among the
 component's children counted in creation order, **with pins occupying a slot but never writing the key**; designator and
 comment write `IndexInSheet=-1` and `OwnerPartId=-1`. Readers SHOULD NOT depend on the value; whether Altium Designer
 renumbers it on save is not specified (§16).
 
 ### 5.5 `UniqueID`
 
-Graphics, parameters and the component carry an 8-letter `UniqueID` (E2 and later; SchDoc §5.6); the component record
-lacks it in some E1 and E2a files. Library symbols placed on a sheet keep the `UniqueID` of their parts' graphics; the
-`UniqueID` of a library component is **not** the library's `UniqueID`.
+The component record and its parameters carry a `UniqueID` (`SCHDOC-FORMAT.md` §5.6) in every era; the designator
+carries one in E1 and later, and graphics carry one in E3 and in some older files. Most ids are 8 letters; GUIDs occur.
+Placing a part through the scripting interface of Altium Designer 26 keeps these ids on the placed component and its
+children; pins, which have no id in a library, get new ids (§13; other ways of placing: §16). The `UniqueID` of a library component is **not** the library's `UniqueID`.
 
 ---
 
 ## 6. Component record (`RECORD=1`) in a library
 
-The first record of every `Data` stream. Its keys are the keys of SchDoc §6.1, restricted to what a library can know;
-the field meanings are those of SchDoc §6.1. What differs (upper-case and mixed-case spellings alike):
+The first record of every `Data` stream. Its keys are the keys of `SCHDOC-FORMAT.md` §6.1, restricted to what a library can know;
+the field meanings are those of `SCHDOC-FORMAT.md` §6.1. What differs (upper-case and mixed-case spellings alike):
 
 * No placement keys: `Orientation`, `IsMirrored`, `UnionIndex` never occur; `Location.X/Y` and `DisplayMode` occur only
   in old files and are 0. A library component has no position.
-* `IndexInSheet=-1` and `OwnerPartId=-1` where written (`IndexInSheet` is absent in E0 and in some E2a files).
+* `IndexInSheet=-1` and `OwnerPartId=-1` where written (`IndexInSheet` is absent in E0 files without `MinorVersion`).
 * `LibraryPath=*`, `SourceLibraryName=*`, `SheetPartFileName=*`, `TargetFileName=*`: value `*` in every component that
   was created in the library editor. A component that was copied from a vault, a database or another library keeps its
   source: `SourceLibraryName` of the source (e.g. a workspace name), `DesignItemId`, `VaultGUID`, `ItemGUID`,
   `RevisionGUID`, `SymbolVaultGUID`, `SymbolItemGUID`, `SymbolRevisionGUID`; Altium Designer keeps them on save.
-* `UniqueID`, `AreaColor=11599871`, `Color=128` (the defaults of SchDoc §6.1), `PartIDLocked` (`T` or `F`).
+* `UniqueID`, `AreaColor=11599871`, `Color=128` (the defaults of `SCHDOC-FORMAT.md` §6.1), `PartIDLocked` (`T` or `F`).
 * `CurrentPartId` is normally 1; other values (2 … 10) are the part that was selected in the editor when the library
   was saved. The value does not affect which parts exist (§9).
 * `DisplayModeCount` = 1 or 2 (§9.3). `PartCount` = number of parts + 1 (§9.1).
-* `AllPinCount`: number of **distinct pin designators** among the pins of display mode 0 (SchDoc §6.1); absent in the
+* `AllPinCount`: number of **distinct pin designators** among the pins of display mode 0 (`SCHDOC-FORMAT.md` §6.1); absent in the
   oldest files and for pinless components.
 * `ComponentDescription` (with `%UTF8%` twin; present only when non-empty), `DesignItemId` (optional; equal to
   `LibReference` in Altium-written libraries), `DatabaseTableName`, `NotUseDBTableName`, `ComponentKind`,
-  `ComponentKindVersion2`, `ShowHiddenPins`, `PinsMoveable`, `DesignatorLocked`, `AliasList` (E0/E1) as in SchDoc §6.1.
+  `ComponentKindVersion2`, `ShowHiddenPins`, `PinsMoveable`, `DesignatorLocked`, `AliasList` (E0 and E1) as in `SCHDOC-FORMAT.md` §6.1.
 * The header repeats three of the component's values: `CompDescr<n>` = `ComponentDescription`, `PartCount<n>` =
   `PartCount`, `LibRef<n>` = `LibReference`. Some third-party writers omit `CompDescr<n>`. When they disagree: §14.2.
 
-Key order (E3 and E2b; optional keys in brackets): `RECORD, LibReference, [ComponentDescription], PartCount,
+Key order (E2 and E3; optional keys in brackets): `RECORD, LibReference, [ComponentDescription], PartCount,
 DisplayModeCount, IndexInSheet, OwnerPartId, CurrentPartId, [LibraryPath], SourceLibraryName, [DatabaseTableName],
 [SheetPartFileName], TargetFileName, UniqueID, AreaColor, Color, PartIDLocked, [DesignItemId], [VaultGUID, ItemGUID,
 RevisionGUID, SymbolVaultGUID, SymbolItemGUID, SymbolRevisionGUID], [AllPinCount], [ComponentKind…]`. The positions of
-`OverideColors`, `PinColor`, `DesignatorLocked`, `PinsMoveable`, `NotUseDBTableName`, `AliasList` follow SchDoc §6.1.
-E0–E2a files use the same order in upper case, in some files without `IndexInSheet`. Altium Designer 26 writes
+`OverideColors`, `PinColor`, `DesignatorLocked`, `PinsMoveable`, `NotUseDBTableName`, `AliasList` follow `SCHDOC-FORMAT.md` §6.1.
+E0 and E1 files use the same order in upper case, in some files without `IndexInSheet`. Altium Designer 26 writes
 `LibraryPath=*`, `SourceLibraryName=*`, `SheetPartFileName=*`, `TargetFileName=*` for a new component.
 
 ---
@@ -512,26 +531,26 @@ A pin in a `Data` stream is a record with flags 1 and this payload (offsets from
 | 4 | 1 | reserved | 0 |
 | 5 | 2 | `OwnerPartId` | i16: part 1… (§9); −1 and 0 occur |
 | 7 | 1 | `OwnerPartDisplayMode` | 0 normal, 1 alternate (§9.3) |
-| 8 | 1 | `SymBol_InnerEdge` | IEEE decoration, SchDoc §6.2 |
+| 8 | 1 | `SymBol_InnerEdge` | IEEE decoration, `SCHDOC-FORMAT.md` §6.2 |
 | 9 | 1 | `SymBol_OuterEdge` | idem |
 | 10 | 1 | `SymBol_Inner` | idem |
 | 11 | 1 | `SymBol_Outer` | idem |
 | 12 | 1+n | `Description` | Pascal string |
-| … | 1 | `FormalType` | `TStdLogicState` (SchDoc A.13): normally 1. The value 0 (Uninitialized) occurs only in mixed-case files (E2b and later), usually on every pin of a component; such components typically come from Altium's content server. Placed on a sheet, 0 is stored by omitting the key (SchDoc §6.2) |
-| … | 1 | `Electrical` | TPinElectrical (SchDoc §6.2): 0 Input, 1 I/O, 2 Output, 3 Open Collector, 4 Passive, 5 HiZ, 6 Open Emitter, 7 Power |
-| … | 1 | `PinConglomerate` | bit field of SchDoc §6.2 (bits 0–1 direction, 0x04 hidden, 0x08 show name, 0x10 show designator, 0x20 not accessible) |
+| … | 1 | `FormalType` | `TStdLogicState` (`SCHDOC-FORMAT.md` Appendix A.13): normally 1. The value 0 (Uninitialized) occurs only in mixed-case files (E2 and later), usually on every pin of a component; such components typically come from Altium's content server. Placed on a sheet, 0 is stored by omitting the key (`SCHDOC-FORMAT.md` §6.2) |
+| … | 1 | `Electrical` | TPinElectrical (`SCHDOC-FORMAT.md` §6.2): 0 Input, 1 I/O, 2 Output, 3 Open Collector, 4 Passive, 5 HiZ, 6 Open Emitter, 7 Power |
+| … | 1 | `PinConglomerate` | bit field of `SCHDOC-FORMAT.md` §6.2 (bits 0–1 direction, 0x04 hidden, 0x08 show name, 0x10 show designator, 0x20 not accessible) |
 | … | 2 | `PinLength` | i16, whole DXP units |
 | … | 2 | `Location.X` | i16, whole DXP units (the **body end** of the pin) |
 | … | 2 | `Location.Y` | i16 |
-| … | 4 | `Color` | i32 colour of the pin line (BGR, 0 = black, the default). A non-zero value is a user-set pin colour; it usually repeats the colour of the component's own graphics (e.g. pins and lines both 16711680, blue) |
+| … | 4 | `Color` | i32 colour of the pin line, COLORREF (`0x00BBGGRR`, low byte red; `SCHDOC-FORMAT.md` §4.1); 0 = black, the default. A non-zero value is a user-set pin colour; it usually repeats the colour of the component's own graphics (e.g. pins and lines both 16711680, blue) |
 | … | 1+n | `Name` | Pascal string |
 | … | 1+n | `Designator` | Pascal string (the pin number) |
 | … | 1+n | `SwapIdPin` | Pascal string |
 | … | 1+n | `SwapIDPart` | Pascal string: `<partSwapGroup>|&|<partPinSequence>` with a literal `|`, e.g. `A|&|1`; empty or `|&|` when unset; written bare `0` in old files |
 | … | 1+n | `DefaultValue` | Pascal string; empty |
 
-`PinConglomerate`: direction (bits 0–1) 0 right, 1 up, 2 left, 3 down as in SchDoc §6.2; bits 0x40 and 0x80 are never
-set. The IEEE decoration bytes hold only values of the legal sets of SchDoc §6.2.
+`PinConglomerate`: direction (bits 0–1) 0 right, 1 up, 2 left, 3 down as in `SCHDOC-FORMAT.md` §6.2; bits 0x40 and 0x80 are never
+set. The IEEE decoration bytes hold only values of the legal sets of `SCHDOC-FORMAT.md` §6.2.
 
 The record ends after `DefaultValue`: there are no trailing bytes. The minimum length is 31 bytes (all strings empty).
 Example (Altium Designer 26, pin `IN_A`), 40 bytes:
@@ -540,7 +559,7 @@ reserved 0, part 1, mode 0, symbols (inner edge 0, outer edge 1, inner 3, outer 
 Electrical 0, conglomerate 0x3A, length 20, X 0, Y −10, colour 0, name `IN_A`, designator `1`, swap group empty, swap
 part `|&|`, default empty.
 
-The values of the fields have the same meaning as the like-named keys of a pin on a sheet (SchDoc §6.2). The
+The values of the fields have the same meaning as the like-named keys of a pin on a sheet (`SCHDOC-FORMAT.md` §6.2). The
 differences:
 
 * coordinates and the length are **whole units**: the fractions are in `PinFrac` (§8.2);
@@ -550,7 +569,7 @@ differences:
   `PinMiscData` (§8.8), alternate functions in `PinFunctionData` (§8.7);
 * a hidden pin's net name (`HiddenNetName`) and other pin parameters are `41` records that follow the pin (§5.2);
 * `PinPropagationDelay`, `UniqueID` and the `PinUniqueId` parameter of a sheet pin are **not stored** in the library;
-  Altium Designer adds them when the part is placed (SchDoc §6.2). No library pin has a `UniqueID`.
+  Altium Designer adds them when the part is placed (`SCHDOC-FORMAT.md` §6.2). No library pin has a `UniqueID`.
 
 ### 7.2 Damaged and foreign pin records
 
@@ -578,13 +597,13 @@ of all auxiliary streams (§3.4). Pins of every part and display mode are in the
 ## 8. Pin auxiliary streams
 
 Per-pin data that the binary record has no room for is in side streams in the component's storage. All have the framing
-of §3.4. A stream exists only when at least one pin of the component has non-default data for it (except the E2 case
-below), and has entries only for those pins. A reader MUST treat a missing stream, or a missing entry, as "all defaults".
+of §3.4. A stream exists only when at least one pin of the component has non-default data for it (except in files of `MinorVersion`
+1 and 2, §8.3, §8.4), and has entries only for those pins. A reader MUST treat a missing stream, or a missing entry, as "all defaults".
 A pass-through writer MUST keep streams it does not understand.
 
 ### 8.1 Header `Weight`
 
-`|HEADER=<name>|Weight=<N>` with N = number of entries (mixed-case `Weight` for E3, `WEIGHT` for E1/E2a, as in the
+`|HEADER=<name>|Weight=<N>` with N = number of entries (mixed-case `Weight` in E2 and E3, `WEIGHT` in E0 and E1, as in the
 file's key case). N is omitted when 0 in files written by Altium Designer; third-party files may write `Weight=0`.
 
 ### 8.2 `PinFrac` — fractional position and length
@@ -597,7 +616,7 @@ Entry payload (after inflation): exactly **12 bytes**:
 | 4 | 4 | `Y_Frac` | i32: `Location.Y` fraction |
 | 8 | 4 | `Length_Frac` | i32: `PinLength` fraction |
 
-True value = whole part (from the pin record) + fraction / 100 000, same sign for both parts (SchDoc §4.2). Example:
+True value = whole part (from the pin record) + fraction / 100 000, same sign for both parts (`SCHDOC-FORMAT.md` §4.2). Example:
 pin record `x=19, y=3, length=11`, `PinFrac` `990B0100 056E0100 CE3C0100` → x = 19.68505 (5.0 mm), y = 3.93701,
 length 11.81102. An entry exists for a pin when any of the three fractions is non-zero; all three fields are written,
 zeros included.
@@ -609,7 +628,7 @@ gives `PinLength` 5220 with `Length_Frac` 94 017 (20 + 5 200.94017).
 
 ### 8.3 `PinSymbolLineWidth` — line width of the IEEE decorations
 
-Managed text (§3.5): `|SYMBOL_LINEWIDTH=<n>` with n of enum TSize (0 smallest, 1 small, 2 medium, 3 large; SchDoc
+Managed text (§3.5): `|SYMBOL_LINEWIDTH=<n>` with n of enum TSize (0 smallest, 1 small, 2 medium, 3 large; `SCHDOC-FORMAT.md`
 §6.2 `SymBol_LineWidth`).
 
 * MinorVersion 1 and 2 files: an entry is written for **every** pin, whatever its value.
@@ -621,8 +640,14 @@ only the non-zero entries.
 
 ### 8.4 `PinPackageLength` — package length
 
-Managed text: `|PINPACKAGELENGTH=<n>` (value 0 in known files; the unit is not specified, §16). Written for every pin
-in MinorVersion 2 files and not present in MinorVersion ≥ 3 files.
+Managed text (§3.5): `|PINPACKAGELENGTH=<n>` with n a decimal integer in units of 1/10 000 mil (100 mil is
+`1000000`, 10 mm is `3937008`). This is the sheet value scaled by 100 000: a placed pin carries it as the key
+`PinPackageLength` = n div 100 000 with `PinPackageLength_Frac` = n mod 100 000 (`SCHDOC-FORMAT.md` §6.2), and a
+part copied from a sheet into a library stores the sheet value the same way.
+
+* MinorVersion 1 and 2 files: an entry is often written for **every** pin, with the value 0.
+* MinorVersion ≥ 3 files: Altium Designer writes an entry **only for pins whose package length is not 0**; the stream is
+  absent when no pin has one. A writer SHOULD write only the non-zero entries.
 
 ### 8.5 `PinTextData` — custom name/designator position, font and colour
 
@@ -632,11 +657,11 @@ Binary entry payload: two blocks, **name block** then **designator block**, each
 u8  Conglomerate            bit 0x01 custom position;  bit 0x02 rotation anchored to component;
                             bits 0x0C quarter turns (0..3 << 2);  bit 0x10 custom font and colour
 [i32 Margin]                present if bit 0x01: distance in 1/100 000 DXP unit (500000 = 5 units = 50 mil)
-[u16 FontID, i32 Color]     present if bit 0x10: sheet font id and colour (TColor)
+[u16 FontID, i32 Color]     present if bit 0x10: font id (library font table, §4.2) and colour (COLORREF)
 ```
 
 The value of `Conglomerate` is the value of `PinName_PositionConglomerate` / `PinDesignator_PositionConglomerate` of a
-pin on a sheet (SchDoc §6.2), and `Margin`/`FontID`/`Color` are `Name_CustomPosition_Margin`, `Name_CustomFontID`,
+pin on a sheet (`SCHDOC-FORMAT.md` §6.2), and `Margin`/`FontID`/`Color` are `Name_CustomPosition_Margin`, `Name_CustomFontID`,
 `Name_CustomColor` (and the `Designator_` twins). Known `Conglomerate` values include 0, 1, 5, 16, 17, 21 and 23 = 0x17
 (position + anchor + 90° + font). Block sizes: 1, 5, 7 or 11 bytes; entry lengths 6 to 22 bytes. An entry is written
 for a pin when at least one of the two blocks is non-zero. Example: `17 20A10700 0400 FF000000 | 01 E0930400` → name:
@@ -654,12 +679,12 @@ strings that the binary record cannot hold faithfully (longer than 254 character
 Altium Designer writes an entry whenever a name or designator has 254 or more characters (the record then holds the
 first 254) and when the name has characters outside the ANSI page (the record then holds the page's substitute
 character). Examples: `|NAME=` + a 25 092-character name; `|NAME=中文`. A value may hold the pipe stand-in of older
-releases (SchDoc §4.7): `|SWAPIDPART=Ž&Ž` for a pin whose binary field holds `8E 26 8E` (bytes `8E` in cp1252 = `Ž`).
+releases (`SCHDOC-FORMAT.md` §4.7): `|SWAPIDPART=Ž&Ž` for a pin whose binary field holds `8E 26 8E` (bytes `8E` in cp1252 = `Ž`).
 
 ### 8.7 `PinFunctionData` — alternate pin functions
 
 Managed text: `|PINDEFINEDFUNCTIONSCOUNT=<k>|PINDEFINEDFUNCTION1=<text>|…|PINDEFINEDFUNCTION<k>=<text>`; these
-correspond to `PinDefinedFunctionsCount` / `PinDefinedFunction<n>` of SchDoc §6.2. One entry per pin that has functions;
+correspond to `PinDefinedFunctionsCount` / `PinDefinedFunction<n>` of `SCHDOC-FORMAT.md` §6.2. One entry per pin that has functions;
 pins without functions have no entry. Example: a pin named `FN1/FN2/FN3` whose functions were taken from its
 name has `PINDEFINEDFUNCTIONSCOUNT=3`, `PINDEFINEDFUNCTION1=FN1`, `…2=FN2`, `…3=FN3`; the pin name itself
 stays the whole string. Whether and where a library stores the selected functions (`PinSelectedFunction<n>`) and
@@ -667,13 +692,13 @@ stays the whole string. Whether and where a library stores the selected function
 
 ### 8.8 `PinMiscData` — pair swap id
 
-Managed text: `|PAIRSWAPID=<text>` (the `SwapIdPair` of SchDoc §6.2), e.g. `PAIRSWAPID=PR1`. Written by Altium
+Managed text: `|PAIRSWAPID=<text>` (the `SwapIdPair` of `SCHDOC-FORMAT.md` §6.2), e.g. `PAIRSWAPID=PR1`. Written by Altium
 Designer 26; files with MinorVersion < 9 carry no `PinMiscData`.
 
 ### 8.9 `PinVerticalMarginData` — vertical text margins
 
 Managed text: `|PINDESIGNATORVERTICALMARGIN=<n>|PINNAMEVERTICALMARGIN=<n>` (the `…_CustomPosition_VerticalMargin` of
-SchDoc §6.2). Written by Altium Designer 26 (values 0) for the pins that have an entry in `PinTextData`.
+`SCHDOC-FORMAT.md` §6.2). Written by Altium Designer 26 (values 0) for the pins that have an entry in `PinTextData`.
 
 ---
 
@@ -685,7 +710,8 @@ SchDoc §6.2). Written by Altium Designer 26 (values 0) for the pins that have a
   values occur: `PartCount=1` with children `OwnerPartId=1`, `PartCount=2` in empty components, and `PartCount` larger
   than the parts in use.
 * A child belongs to part `OwnerPartId` (1…PartCount−1); `OwnerPartId=-1` (or 0) means all parts: designator, comment and
-  parameters (`41`) have `OwnerPartId=-1`; pins and graphics have a part id ≥ 1 (−1 occurs on pins).
+  parameters (`41`) normally have `OwnerPartId=-1` (some components carry a part id, usually 1, on the comment and
+  parameters; placement keeps it, `SCHDOC-FORMAT.md` §5.4); pins and graphics have a part id ≥ 1 (−1 occurs on pins).
 * `CurrentPartId` is the part last shown in the editor (§6).
 * No part-name field is specified; the user interface names the parts `Part A`, `Part B`…
 * The parts are not ordered in any special way in the `Data` stream: all pins and graphics of all parts are mixed in
@@ -701,36 +727,37 @@ with `OwnerPartId=0`. `AllPinCount` counts distinct designators (§6).
 `DisplayModeCount` = number of modes (normal + alternates). Children carry `OwnerPartDisplayMode` (text records: key
 `OwnerPartDisplayMode`; pins: byte at offset 7); absent = 0. Alternate-mode children (mode ≥ 1) are present in the
 stream for all parts (each part has a mode-0 and a mode-1 set of pins and body). A component with
-`DisplayModeCount=1` can contain mode-1 children (SchDoc §7.3). The designator, comment and parameters have no display
+`DisplayModeCount=1` can contain mode-1 children (`SCHDOC-FORMAT.md` §7.3). The designator, comment and parameters have no display
 mode (they are shared).
 
 ---
 
 ## 10. Parameters, designator and comment
 
-In a library component these records are the ones of SchDoc §6.34 and §6.41, with these library specifics:
+In a library component these records are the ones of `SCHDOC-FORMAT.md` §6.34 and §6.41, with these library specifics:
 
 * `RECORD=34` Designator: `Text=U?` style prefix (e.g. `R?`, `U?`) — in a new component of older releases `Text=*`
   (the `*` means "not yet set"), `Name=Designator`, `ReadOnlyState=1`, `OwnerPartId=-1`, `IndexInSheet=-1`, `UniqueID`
-  (E2+). `Location` is relative to the symbol origin (library coordinates). `Justification`, `Orientation`,
-  `OverrideNotAutoPosition` as on a sheet (SchDoc §6.34).
+  (E1 and later). `Location` is relative to the symbol origin (library coordinates). `Justification`, `Orientation`,
+  `OverrideNotAutoPosition` as on a sheet (`SCHDOC-FORMAT.md` §6.34).
 * `RECORD=41` Comment: `Name=Comment`, `Text=<comment text>` (default `*`; the component name for Altium-written
-  components), also `OwnerPartId=-1`, `IndexInSheet=-1`.
-* Other parameters (`Name=Manufacturer`, `Value`, …): `RECORD=41` with `OwnerPartId=-1`, `IsHidden=T` when hidden,
+  components), also `OwnerPartId=-1` (normally, §9.1), `IndexInSheet=-1`.
+* Other parameters (`Name=Manufacturer`, `Value`, …): `RECORD=41` with `OwnerPartId=-1` (normally, §9.1), `IsHidden=T` when hidden,
   `ParamType`, `ReadOnlyState`, `NotAutoPosition` …; user parameters appear before the designator (§5.3).
   The library parameters are copied to the placed component by Altium Designer (§13).
-* Pin parameters (`41` after a pin): `HiddenNetName` and in E0/E1 `PinUniqueId` etc. (SchDoc §6.2, §6.41.2).
+* Pin parameters (`41` after a pin): `HiddenNetName` and other names (`SCHDOC-FORMAT.md` §6.2, §6.41.2); a library has no
+  `PinUniqueId` parameters (§7.1).
 * `Text` may contain the placeholders `=Name`, `*`, `=Comment` (e.g. a comment `Text==<parameter name>` that refers to
-  a parameter of the component); evaluation is a sheet matter (SchDoc §6.41).
-* Parameters carry a `UniqueID` that is kept across library → sheet (SchDoc §5.6).
+  a parameter of the component); evaluation is a sheet matter (`SCHDOC-FORMAT.md` §6.41).
+* Parameters carry a `UniqueID` (§5.5); placement gives the placed parameter a new one (§13).
 
 ---
 
 ## 11. Model links (footprints, simulation, 3D)
 
-Model links are `RECORD=45` children of the `RECORD=44` implementation list (SchDoc §6.44–6.48): `ModelName`,
+Model links are `RECORD=45` children of the `RECORD=44` implementation list (`SCHDOC-FORMAT.md` §6.44–6.48): `ModelName`,
 `ModelType` (`PCBLIB`, `SI`, `SIM`, `PCB3DLib`), `Description`, `IsCurrent=T` on the default, `DatafileCount`,
-`ModelDatafile<n>` (path or empty), `ModelDatafileEntity<n>`, `ModelDatafileKind<n>` (`PCBLib`, `PCB3D`, …),
+`ModelDatafile<n>` (path or empty), `ModelDatafileEntity<n>`, `ModelDatafileKind<n>` (`PCBLib`, `PCBLIB`, `PCB3DLib`, `mdl`, …; compared case-insensitively),
 `IntegratedModel`, `DatabaseModel`, vault keys (`ModelVaultGUID`, `ModelItemGUID`, `ModelRevisionGUID`),
 `UseComponentLibrary`, `DatalinksLocked`, `DatabaseDatalinksLocked`, `UniqueID`; their children `46` (map-definer list)
 and `48` (parameters of the implementation) follow, then the `47` pin-to-pad mappings under `46`.
@@ -742,7 +769,7 @@ and `48` (parameters of the implementation) follow, then the `47` pin-to-pad map
   `<library path>`, or relative, or empty for "any library"). For a link by name only the datafile keys
   are absent (`DatafileCount` absent or 0).
 * `RECORD=47` map definers (`DesIntf=<n>|DesImpCount=<k>|DesImp<m>=<pad>`) give an explicit pin ↔ pad mapping
-  (SchDoc §6.47). The designator of the pin is `DesIntf`, the pad designator `DesImp0`.
+  (`SCHDOC-FORMAT.md` §6.47). The designator of the pin is `DesIntf`, the pad designator `DesImp0`.
 * The `44` record usually carries no `OwnerIndex`; `OwnerIndex=0` occurs (§5.2).
 
 ---
@@ -752,11 +779,11 @@ and `48` (parameters of the implementation) follow, then the `47` pin-to-pad map
 A library component may have **aliases**: other names under which the same component can be found and placed.
 
 * In the header: `AliasCount<n>=<k>` and `Comp<n>Alias<m>=<name>` for m = 0 … k−1, after `PartCount<n>` of component n
-  (upper-case keys `ALIASCOUNT0`, `COMP0ALIAS0` in E0–E2a files).
+  (upper-case keys `ALIASCOUNT0`, `COMP0ALIAS0` in E0 and E1 files).
 * In the compound file, each alias has its **own storage** named like the alias, holding one stream `Redirection` with
   the text record `|SECTIONNAME=<storage name of the component>` (e.g. `ALIAS1/Redirection` = `|SECTIONNAME=PART1`).
   The payload is a normal text record (flags 0, NUL-terminated).
-* In `RECORD=1`, the older eras write `AliasList=<names>` (E0/E1).
+* In `RECORD=1`, the older eras write `AliasList=<names>` (E0 and E1).
 * `CompCount` and `LibRef<n>` do **not** include aliases.
 * A reader that lists the storages and expects a `Data` stream in each MUST skip storages whose only child is
   `Redirection`.
@@ -768,10 +795,11 @@ A library component may have **aliases**: other names under which the same compo
 
 ## 13. Library to sheet (placement)
 
-Placing a library component on a sheet is described in SchDoc §7: the component's records are copied into the sheet's
-`FileHeader` stream as the sheet records of the placed part, coordinates transformed (SchDoc §7.1), `OwnerIndex`
-renumbered, `UniqueID`s kept for graphics and parameters, `PinUniqueId`/`PinPropagationDelay` added to every pin, and
-the unused alternate parts kept (SchDoc §7.2). What the library supplies:
+Placing a library component on a sheet is described in `SCHDOC-FORMAT.md` §7: the component's records are copied into the sheet's
+`FileHeader` stream as the sheet records of the placed part, coordinates transformed (`SCHDOC-FORMAT.md` §7.1), `OwnerIndex`
+renumbered, the `UniqueID`s of the component and its children kept and new ones given to the pins (`SCHDOC-FORMAT.md` §7.6;
+Altium Designer 26 does so when it places from a library or an integrated library through its scripting interface), `PinUniqueId`/`PinPropagationDelay`
+added to every pin, and the unused alternate parts kept (`SCHDOC-FORMAT.md` §7.2). What the library supplies:
 
 | Library | Sheet |
 |---|---|
@@ -782,7 +810,7 @@ the unused alternate parts kept (SchDoc §7.2). What the library supplies:
 | pins (§7, §8) | `RECORD=2` text pins with the pin auxiliary data folded in as keys (`Name_CustomPosition_Margin`, `SymBol_LineWidth`, `PinPackageLength`, `PinDefinedFunction<n>`, …) |
 | implementation list `44` … `48` | same records |
 | the library's file name and path | `SourceLibraryName`, `LibraryPath` on the placed part |
-| font ids | remapped into the sheet font table (SchDoc §7.1) |
+| font ids | remapped into the sheet font table (`SCHDOC-FORMAT.md` §7.1) |
 
 Fractional pin coordinates (§8.2) become `Location.X_Frac` etc. The pin's `Color`, when non-zero, becomes the pin
 `Color` key. The part's `AreaColor`/`Color` become the placed component's. `OverideColors` is not set by placement.
@@ -854,7 +882,7 @@ ascending; zlib level default (`78 9C`); `Weight` = 1 + total records.
 
 ### 14.4 Strings
 
-Write ANSI + `%UTF8%` twin for text records (SchDoc §4.6); Pascal strings in the pin record in the ANSI code page, at
+Write ANSI + `%UTF8%` twin for text records (`SCHDOC-FORMAT.md` §4.6); Pascal strings in the pin record in the ANSI code page, at
 most 254 characters, with the full Unicode in `PinWideText` where the text exceeds 254 characters or the ANSI page
 cannot represent it.
 
@@ -885,6 +913,8 @@ top-level streams (Altium Designer itself drops them on re-save, §14.2; a pass-
 
 ## 16. Unresolved aspects
 
+The following aspects are not determined by this specification.
+
 | Topic | What is undetermined | Section |
 |---|---|---|
 | Non-ASCII component names | Storage and header handling of characters beyond U+00FF, and of libraries written on systems with other ANSI code pages | §2.3.1 |
@@ -892,16 +922,16 @@ top-level streams (Altium Designer itself drops them on re-save, §14.2; a pass-
 | `AlwaysShowCD` | Meaning of the header key | §4.2 |
 | `IndexInSheet` | Whether Altium Designer renumbers `IndexInSheet` on save | §5.4 |
 | Pin `Color` | Whether Altium Designer draws the pin `Color` and how it combines with a placed component's local colours | §7.1 |
-| `PinPackageLength` | Unit of the value | §8.4 |
 | Selected pin functions | Whether and where a library stores `PinSelectedFunction<n>` and `HidePinNameAsFunction` | §8.7 |
 | Aliases | How an alias is created in the editor and what placing an alias stores on a sheet | §12 |
 | Component order | Whether the order rule of §14.2 applies to every way of saving a library | §14.2 |
+| `UniqueID`s on placement | Whether interactive placement, copy-paste between sheets and Update From Libraries keep the library's `UniqueID`s, as placement through the scripting interface does (`SCHDOC-FORMAT.md` §7.6) | §5.5, §13 |
 
 ---
 
 ## Appendix A. Stream and record inventory
 
-See §2.2 (streams) and §5.1 (records). Enumerations are those of SchDoc Appendix A (`TPinElectrical`, `TIeeeSymbol`,
+See §2.2 (streams) and §5.1 (records). Enumerations are those of `SCHDOC-FORMAT.md` Appendix A (`TPinElectrical`, `TIeeeSymbol`,
 `TSize`, record ids); the library adds none.
 
 ## Appendix B. Glossary

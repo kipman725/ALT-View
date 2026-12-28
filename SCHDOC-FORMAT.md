@@ -1,12 +1,12 @@
 # Altium Designer `.SchDoc` File Format Specification (unofficial)
 
-Version 2.4
+Version 2.5
 
 **Origin of the information.** This specification is based on publicly available information and on analysis of
 schematic files saved by Altium Designer. No Altium program code was decompiled or examined.
 
-**Status.** Unofficial. Not produced, endorsed or reviewed by Altium. Altium, Altium Designer and Protel are trademarks
-of Altium LLC and its affiliates, used here only to identify the file format. Provided as is, without warranty: it
+**Status.** Unofficial. Not produced, endorsed or reviewed by Altium. Altium, Altium Designer, CircuitMaker and Protel
+are trademarks of Altium LLC and its affiliates, used here only to identify the file format. Provided as is, without warranty: it
 may be incomplete or wrong, and later versions of Altium Designer may change the format.
 
 **Licence.** MIT License, Copyright (c) 2026 the SCHDOC-FORMAT contributors; full text in the Licence section at the end.
@@ -59,18 +59,18 @@ Both forms carry the same data model: a flat list of **records**, each a `|KEY=V
 
 ### 1.2 Conventions
 
-**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT and MAY are to be interpreted as
-described in RFC 2119.
+**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT,
+RECOMMENDED, MAY and OPTIONAL are to be interpreted as described in RFC 2119.
 
-**Informative notes.** Paragraphs beginning "NOTE:" are informative; they describe a probable interpretation that is
-not part of the specification.
+**Informative notes.** Paragraphs and table cells beginning "NOTE:" are informative, as is any statement qualified by
+"probably"; they describe a probable interpretation that is not part of the specification.
 
 **Files written by other software.** "Altium-written" means saved by Altium Designer; it excludes files produced by
 third-party tools. Such files can often be recognised by their header (a header `UniqueID` that is not 8 letters A–Z)
 or, for ASCII files, by a missing `MINORVERSION`, doubled `%UTF8%%UTF8%` key prefixes, footprint names in
 `DISPLAYMODE`, or keys such as `NOTUSEDDBTABLENAME`. GUID-shaped `UniqueID`s on graphics and parameters owned by a
-component are **not** a tool fingerprint: they are inherited from library symbols and survive a save by Altium
-Designer. Components without `AllPinCount` and pins without `SwapIDPart` also occur in Altium-written files.
+component are **not** a tool fingerprint: they occur in Altium-written files and survive a save by Altium Designer
+(NOTE: they probably come from library symbols that carry such ids, placed by other releases). Components without `AllPinCount` and pins without `SwapIDPart` also occur in Altium-written files.
 
 **Numbers and units.** Coordinates are in DXP units (1 unit = 10 mil = 0.254 mm) unless stated otherwise (§4.2).
 Byte values are hexadecimal with a `0x` prefix or in `XX XX` form. "cp1252" is the Windows ANSI code page 1252.
@@ -78,6 +78,11 @@ Byte values are hexadecimal with a `0x` prefix or in `XX XX` form. "cp1252" is t
 **Indices.** The **stream index** counts the records of a stream from its header record (index 0). The **object
 index** counts the `FileHeader` records after the header, so the sheet record (`RECORD=31`) has object index 0
 (§3.3).
+
+**Normative references.** RFC 2119; the compound file format ([MS-CFB]); zlib (RFC 1950) and deflate (RFC 1951);
+gzip (RFC 1952); base64 (RFC 4648); UTF-8 (Unicode); Windows ANSI code pages.
+
+**Citations.** Other specifications of this set are cited by file name, e.g. `SCHLIB-FORMAT.md` §13.
 
 ### 1.3 Conformance
 
@@ -97,7 +102,8 @@ when an object has more than 50 vertices) is written **upper-case `EXTRALOCATION
 `EX51…`/`EY51…` keys follow the era.
 
 **Era detection (reader step, §10):** no `MinorVersion` in the header → E0; `MinorVersion=2` with header key `WEIGHT`
-→ E1, with `Weight` → E2; `MinorVersion ≥ 3` → E3.
+→ E1, with `Weight` → E2; `MinorVersion ≥ 3` → E3. Library files use the same era labels and boundaries
+(`SCHLIB-FORMAT.md` §1.4); their headers can also carry `MinorVersion=1`, which belongs to E0.
 
 | Era | Header keys | `MinorVersion` | Body key style | `FileVersionInfo` | Root CLSID | `Additional` stream | Altium Designer (approximate) |
 |---|---|---|---|---|---|---|---|
@@ -150,13 +156,14 @@ Writers SHOULD emit E3 only. Readers MUST accept all eras.
 | Sector shift / mini sector shift | 9 (512 B) / 6 (64 B) |
 | Mini-stream cutoff | 4096 |
 | Directory sectors (v3) | 0 |
-| DIFAT | the header's 109 DIFAT slots suffice up to about 6.8 MB; larger files use DIFAT sectors (1 DIFAT sector up to about 14 MB). Readers MUST follow the DIFAT chain; writers of larger files MUST write it |
+| DIFAT | the header's 109 DIFAT slots suffice up to about 6.8 MiB; larger files use DIFAT sectors (1 DIFAT sector up to about 14.7 MiB). Readers MUST follow the DIFAT chain; writers of larger files MUST write it |
 | Transaction signature, timestamps, state bits | 0 |
 
 ### 2.2 Directory
 
 * Exactly these entries, no sub-storages, no other streams: `Root Entry`, `FileHeader`, `Storage`, and
-  `Additional` (absent in many E0 files). Names are case-sensitive as written.
+  `Additional` (absent in many E0 files). Altium Designer writes the names with exactly this spelling; as in every
+  compound file, entry names are compared case-insensitively when a stream is looked up ([MS-CFB]).
 * Altium Designer's directory order: `[0] Root Entry, [1] FileHeader, [2] Storage, [3] Additional`. Red-black tree:
   Root.child = `Additional` (black), left `Storage` (red), right `FileHeader` (red), i.e. standard CFB ordering
   (shorter name first, then case-insensitive compare: `Storage` (7) < `Additional` (10) < `FileHeader` (10, `A` <
@@ -247,7 +254,7 @@ stream := record*            (no padding, no trailer; stream length = Σ(4 + pay
 
 * **Text record**: flags = 0; payload = `|KEY=VALUE|KEY=VALUE…` followed by exactly **one NUL byte, counted in the
   length**. No other NUL inside. Every `FileHeader` and `Additional` record of a binary SchDoc is a text record.
-* **Binary record**: flags = 1; only in `Storage` (§2.5). (SchLib files use flags = 1 for pins; a SchDoc never does:
+* **Binary record**: flags = 1; only in `Storage` (§2.5). (SchLib files use flags = 1 for pins, `SCHLIB-FORMAT.md` §7; a SchDoc never does:
   pins on a sheet are text, `RECORD=2`.)
 * The length is a genuine 24-bit value; payloads well above 64 KiB occur (several hundred kilobytes in long parameter
   `Text`). Readers MUST NOT read the prefix as a 16-bit length followed by a zero byte and a type byte: that
@@ -298,7 +305,7 @@ Stream index and object index are defined in §1.2. `OwnerIndex` uses object ind
 |---|---|---|
 | Integer | decimal ASCII, optional `-` | 0 |
 | Boolean | `T` for true. Binary files write `F` only for `PartIDLocked` (1), `ShowNetName` (17), `SuppressAll` (22) and `IsActive` (22); Altium Designer 26 writes `IsActive=F` for an inactive No-ERC. No other key is written `F` by Altium Designer in a binary file; `BorderOn=F` occurs in some older files and is equivalent to absent (§6.31) | false, except where a key's default is true (§4.4, §10 step 11) |
-| Colour | Delphi `TColor`, decimal, `R + 256·G + 65536·B` (low byte = red). Never negative. A non-zero high byte occurs (e.g. `Color=33554687` = 0x020000FF on power ports) and **Altium Designer keeps it on load/save**: writers MUST keep the raw value; readers mask with `0xFFFFFF` for the RGB | 0 (black) |
+| Colour | COLORREF (`0x00BBGGRR`, low byte red; Delphi `TColor`), decimal, `R + 256·G + 65536·B`. Never negative. A non-zero high byte occurs (e.g. `Color=33554687` = 0x020000FF on power ports) and **Altium Designer keeps it on load/save**: writers MUST keep the raw value; readers mask with `0xFFFFFF` for the RGB | 0 (black) |
 | Real | decimal point `.` always. Angles `%.3f` (`45.000`, `360.000`); `PinPropagationDelay` in .NET `E` format `0.000000E+000` | 0 |
 | Coordinate | integer part in **DXP units (10 mil = 0.254 mm)** + optional `<Key>_Frac` in 1/100 000 unit (§4.2) | 0 |
 | Point list | `LocationCount=n` + `X1 Y1 … Xn Yn` (+`_Frac`), long lists continue in `EX51…` (§4.3) | — |
@@ -619,8 +626,8 @@ precede it).
 | absent (= 0) | component child shared by **all** parts (pins/graphics on part 0); also 31, 44–48, which never carry it |
 | `OwnerPartDisplayMode=m` | component child belongs to display mode m (0 = normal ⇒ omitted); drawn when the component's `DisplayMode = m` |
 
-Library-derived component parameters (including `Comment`) keep the library's part id (often `1`). NOTE: they are
-probably shown for every part (§5.5). Designators are nearly always `-1`.
+Library-derived component parameters (including `Comment`) keep the library's part id: normally `-1`, in some
+components `1` or another part id (`SCHLIB-FORMAT.md` §10). NOTE: they are probably shown for every part (§5.5). Designators are nearly always `-1`.
 
 ### 5.5 Visibility rule for component children
 
@@ -633,8 +640,8 @@ Parameters, designator and comment are shown regardless of part (subject to `IsH
 * **A `UniqueID` is not an identity key. The identity of a record is its position (stream + object index).** Readers
   MUST NOT index records by `UniqueID` (they would silently lose objects); writers re-pointing owners MUST use indices.
 * Form: normally 8 upper-case letters (E2/E3 A–Z; E0/E1 A–Y, occasionally Z in E1). Other forms occur in Altium-written
-  files: `1\ABCDEFGH` (digit + backslash prefix, E1–E3), GUIDs on component children inherited from libraries
-  (E2/E3), other strings (all eras). Readers MUST accept any string.
+  files: `1\ABCDEFGH` (digit + backslash prefix, E1–E3), GUIDs on component children
+  (E2/E3; NOTE: probably from library symbols, §1.2), other strings (all eras). Readers MUST accept any string.
 * **Not unique within a file**: duplicates occur in most E0 files (mainly parameter records 41, 2–20 records per id;
   also 18, 1, 15), occasionally in E1 (41, 45, 27) and E2 (45, 27, 6, 8, 12, 14, 41), rarely in E3. Not
   globally unique either (copied sheets keep them). Writers SHOULD still generate unique ids.
@@ -812,7 +819,7 @@ PinPropagationDelay, UniqueID, [HidePinNameAsFunction], [PinSelectedFunctionsCou
 | `OwnerPartId` | int | 0 | part 1…; absent = all parts |
 | `OwnerPartDisplayMode` | int | 0 | display mode |
 | `Description` | str | "" | pin description |
-| `FormalType` | int | **0** | `TStdLogicState` (A.13); `1` when present (Altium Designer never writes `FormalType=0`); absent = 0, omitted like any default value (§4.4). When Altium Designer 26 places a part it copies the library pin's value: a library pin storing 1 gets `FormalType=1`, a library pin storing 0 (SCHLIB-FORMAT.md §7.1) gets no key, also per display mode; it never adds the key to pins it loads. In most files a component has the key on all its pins or on none (pins without it typically also lack `SwapIDPart`, as do the library pins that store `FormalType` 0); a part placed from a library whose pins differ gets it per pin, so readers MUST NOT assume all or none |
+| `FormalType` | int | **0** | `TStdLogicState` (Appendix A.13); `1` when present (Altium Designer never writes `FormalType=0`); absent = 0, omitted like any default value (§4.4). When Altium Designer 26 places a part it copies the library pin's value: a library pin storing 1 gets `FormalType=1`, a library pin storing 0 (`SCHLIB-FORMAT.md` §7.1) gets no key, also per display mode; it never adds the key to pins it loads. In most files a component has the key on all its pins or on none (pins without it typically also lack `SwapIDPart`, as do the library pins that store `FormalType` 0); a part placed from a library whose pins differ gets it per pin, so readers MUST NOT assume all or none |
 | `Electrical` | enum TPinElectrical | 0 (Input) | 0 Input, 1 I/O, 2 Output, 3 Open Collector, 4 Passive, 5 HiZ, 6 Open Emitter, 7 Power. Input is omitted |
 | `PinConglomerate` | int bits | 0 | bit field below |
 | `PinLength` | coord | 0 | length from body end to tip |
@@ -829,7 +836,7 @@ PinPropagationDelay, UniqueID, [HidePinNameAsFunction], [PinSelectedFunctionsCou
 | `PinName_PositionConglomerate`, `PinDesignator_PositionConglomerate` | int bits | 0 | bit0 custom position, bit1 rotation anchored to component, bits 2–3 quarter-turn rotation (with bit0), bit4 custom font/colour. Example: custom position + anchor component + rotation 90° + custom font → `23`; custom position only → `1` |
 | `Name_CustomPosition_Margin`, `…_VerticalMargin`, `Designator_CustomPosition_Margin`, `…_VerticalMargin` | coord | 0 | custom offsets (with bit0): 50 mil → `5`, 30 mil → `3` |
 | `Name_CustomFontID`, `Name_CustomColor`, `Designator_CustomFontID`, `Designator_CustomColor` | int/colour | 0 | custom font (sheet font id) and colour (with bit4) |
-| `PinPackageLength` | coord | 0 | pin package length (length tuning) |
+| `PinPackageLength` | coord | 0 | pin package length (length tuning), with `_Frac`. In a library the value is held in the `PinPackageLength` side stream as one integer in units of 1/10 000 mil, i.e. this value × 100 000 (`SCHLIB-FORMAT.md` §8.4) |
 | `PinPropagationDelay` | real (`E` format) | 0 | seconds; Altium Designer 26 writes `0.000000E+000` on every pin and re-creates the key when missing |
 | `UniqueID` | str | — | = `Text` of the pin's `PinUniqueId` parameter |
 | `HidePinNameAsFunction` | bool | F | rare, from `MinorVersion` 9; meaning not specified (NOTE: probably "show the selected function instead of the name") |
@@ -864,7 +871,8 @@ OwnerPartId, u8 OwnerPartDisplayMode, u8×4 symbols (inner-edge, outer-edge, inn
 Description, u8 FormalType, u8 Electrical, u8 PinConglomerate, i16 PinLength, i16 X, i16 Y (whole units), i32
 Color, Pascal strings Name, Designator, SwapIdPin, SwapIDPart (real `|&|`), DefaultValue; fractions and wide text live
 in SchLib side streams (`PinFrac`, `PinWideText`, `PinTextData`, `PinVerticalMarginData`, `PinFunctionData`,
-`PinPackageLength`, `PinSymbolLineWidth`) and become inline keys on a sheet (SCHLIB-FORMAT.md). On placement Altium
+`PinMiscData`, `PinPackageLength`, `PinSymbolLineWidth`) and become inline keys on a sheet (`SCHLIB-FORMAT.md` §7, §8,
+§13). On placement Altium
 Designer adds `PinPropagationDelay`, `UniqueID` and the `PinUniqueId` parameter and transforms coordinates (§7).
 
 ### 6.3 `RECORD=3` — IEEE symbol
@@ -1341,7 +1349,7 @@ its exact place is not specified).
 Object 0 of `FileHeader`; exactly one per file. The record carries no `OwnerIndex`, `IndexInSheet`, `OwnerPartId` or
 `UniqueID`.
 
-Key order: `RECORD, FontIdCount, {Size<n>, [Italic<n>], [Bold<n>], [Underline<n>], [Rotation<n>],
+Key order: `RECORD, FontIdCount, {Size<n>, [Rotation<n>], [Underline<n>], [Italic<n>], [Bold<n>],
 [StrikeOut<n>], [%UTF8%FontName<n>], FontName<n>} for n = 1…FontIdCount, UseMBCS, IsBOC, HotSpotGridOn,
 HotSpotGridSize, [_Frac], [SheetStyle], SystemFont, [DocumentBorderStyle], [WorkspaceOrientation], [BorderOn],
 [TitleBlockOn], SheetNumberSpaceSize, AreaColor, SnapGridOn, SnapGridSize, [_Frac], VisibleGridOn, VisibleGridSize,
@@ -1385,9 +1393,8 @@ TemplateRevisionGUID, TemplateVaultHRID, TemplateRevisionHRID], Display_Unit, [R
 
 * Entries n = 1…`FontIdCount`. Per entry: `Size<n>` (int, point size; always), `FontName<n>` (str, always; can have a
   `%UTF8%FontName<n>` twin), `Rotation<n>` (degrees; 0 omitted; 90, 180, 270, also −1), `Italic<n>`, `Bold<n>`,
-  `Underline<n>` (bool, written only when `T`), `StrikeOut<n>` (bool; does not occur in Altium-written files). Altium
-  Designer 26 groups the keys per font in the order **`Size, Rotation, Underline, Italic, Bold, [StrikeOut], FontName`**
-  (the position of `StrikeOut` is not specified). Some files break the grouping (a `FontName<n>` without `Size<n>`): readers MUST read the table by
+  `Underline<n>`, `StrikeOut<n>` (bool, written only when `T`). Altium Designer 26 groups the keys per font in the
+  order **`Size, Rotation, Underline, Italic, Bold, StrikeOut, FontName`**. Some files break the grouping (a `FontName<n>` without `Size<n>`): readers MUST read the table by
   key number, not by position.
 * Every `FontID`, `TextFontID`, `Name_CustomFontID` and `Designator_CustomFontID` refers to this table. Placing a
   library symbol merges its fonts into the table by value, including fonts used only by hidden texts, plus a rotated
@@ -1604,7 +1611,7 @@ and `IsMirrored`, is not specified).
 | `NotAutoPosition` | bool | F | the user placed the text; written when the Comment or parameter is moved. Altium Designer does not re-place such a text |
 | `NotAllowLibrarySynchronize`, `NotAllowDatabaseSynchronize` | bool | F | excluded from update-from-library / database. Written only as `T`, after `UniqueID`, the library flag first. They occur on component parameters, probe parameters, parameter-set parameters, designators (§6.34) and, rarely, sheet parameters |
 | `Description` | str | "" | parameter description (DbLib) |
-| `OwnerPartId` | int | | −1 for sheet-, pin- and designator-level parameters; library parameters keep the library part id (often 1) |
+| `OwnerPartId` | int | | −1 for sheet-, pin- and designator-level parameters; library parameters keep the library part id (normally −1, in some components 1 or another part, §5.4) |
 | `IndexInSheet` | int | 0 | child ordinal (§5.3); `-1` for the component `Comment` (almost always) |
 | `TextHorzAnchor`, `TextVertAnchor` | enum | 0 | text anchors (TTextHorzAnchor/TTextVertAnchor: 0 None, 1 Both, 2 Left/Top, 3 Right/Bottom). **Written by Altium Designer 26** after `UniqueID` (`…|Name=…|UniqueID=…|TextHorzAnchor=2|TextVertAnchor=3`); absent from older files |
 | `IsImageParameter`, `IsConfigurable`, `IsRule`, `IsSystemParameter`, `PhysicalDesignator`, `VariantOption`, `AreaColor` | | | do not occur in Altium-written files; meaning not specified |
@@ -1920,7 +1927,7 @@ meanings:
 | 109 | harness layout label |
 | 110 | harness layout connection point |
 | 111 | harness bundle |
-| 126 | empty record (`IndexInSheet`/`OwnerPartId` only; object kind `eLineView`, A.17); kept unchanged when Altium Designer 26 loads and saves a sheet |
+| 126 | empty record (`IndexInSheet`/`OwnerPartId` only; object kind `eLineView`, Appendix A.17); kept unchanged when Altium Designer 26 loads and saves a sheet |
 | 128 | harness covering |
 | 140 | record with `Name`/`Width`/`Height` |
 | 141 | record with a component-like body |
@@ -1948,6 +1955,9 @@ their owner links.
 ---
 
 ## 7. Component placement
+
+What a library component supplies to a placed part, and the library side of the records, are specified in
+`SCHLIB-FORMAT.md` §13.
 
 ### 7.1 Library → sheet transform
 
@@ -2045,6 +2055,11 @@ net of that name; its precedence over other naming objects is not specified.
 
 ### 7.6 Placing a library symbol — writer recipe
 
+The library side of each step is in `SCHLIB-FORMAT.md` §13. When Altium Designer 26 places a part from a library or an
+integrated library through its scripting interface, the placed component and every child that has a `UniqueID` in the
+library (graphics, text frames, parameters, designator, comment, implementation records) keep the library's id; pins,
+which have no id in a library, get new ids. Writers MAY keep the library ids or generate new ones (§5.6).
+
 1. `RECORD=1` with `LibReference`, `ComponentDescription` (from the library description), `PartCount` = parts + 1,
    `DisplayModeCount`, `IndexInSheet` (next top-level slot), `OwnerPartId=-1`, `Location`, `Orientation`,
    `IsMirrored`, `CurrentPartId`, `LibraryPath=*` (optional), `SourceLibraryName`, `TargetFileName=*`,
@@ -2053,7 +2068,7 @@ net of that name; its precedence over other naming objects is not specified.
    when re-writing a part that has it).
 2. Each library child in library order, transformed (§7.1), with `OwnerIndex` = component, `IsNotAccesible=T`
    (graphics), `IndexInSheet` = slot ordinal (§5.3; pins take a slot but write no key), `OwnerPartId`,
-   `OwnerPartDisplayMode`, fresh `UniqueID`.
+   `OwnerPartDisplayMode`, `UniqueID` (the library's or a new one).
 3. Each pin: text `RECORD=2` (§6.2) with `FormalType=1` (omitted when the library pin stores 0),
    `PinConglomerate |= 0x20`, `PinPropagationDelay=0.000000E+000`, `UniqueID`, `SwapIDPart` (Altium Designer 26
    writes `%UTF8%SwapIDPart=¦&¦|||SwapIDPart=Ž&Ž|` + extra empty field on every pin it places whose library pin
@@ -2170,7 +2185,7 @@ junctions by this rule rather than draw the stored ones (§10 step 9a).
 
 ### 8.4 Net naming
 
-Net naming is controlled by project (`.PrjPcb`) options, not by the SchDoc.
+Net naming is controlled by project (`.PrjPcb`) options (`PRJPCB-FORMAT.md` §6.1), not by the SchDoc.
 
 * Default options: *Allow Ports to Name Nets* **off**, *Power Port Names Take Priority* **off**, *Allow Single Pin
   Nets* **off**; *Allow Sheet Entries to Name Nets* **on**. The `.PrjPcb` keys are `AllowPortNetNames`,
@@ -2201,14 +2216,15 @@ Net naming is controlled by project (`.PrjPcb`) options, not by the SchDoc.
 * Scope: the project option *Net Identifier Scope* (Automatic, Flat, Global, Hierarchical) controls which names join
   across sheets. With the default (Automatic) on a project of sheets without sheet symbols: power port names and
   port names join across sheets; net label names do **not**. This is Flat behaviour (only ports and power ports
-  global). NOTE: net labels are probably global only in Global scope. The `.PrjPcb` key for this option is
-  unresolved: a key `NetIdentifierScope` with values 0…3 has no effect on net joining. Hierarchical and Global scope
+  global). NOTE: net labels are probably global only in Global scope. The option is stored in the `.PrjPcb` as
+  `[Design] HierarchyMode` (`PRJPCB-FORMAT.md` §6.1, Appendix A.1); a key `NetIdentifierScope` with values 0…3 has no
+  effect on net joining. Hierarchical and Global scope
   behaviour is unresolved (§11).
 
 ### 8.5 Hierarchy
 
 * A sheet symbol (15) stands for the document named by its 33 label `Text`, resolved relative to the project
-  (`.PrjPcb` `[DocumentN] DocumentPath=`). The 32 `Text` is the instance name.
+  (`.PrjPcb` `[Document<n>] DocumentPath=`, `PRJPCB-FORMAT.md` §6.3, §7). The 32 `Text` is the instance name.
 * Each sheet entry (16) joins, by `Name`, the port (18) of the same `Name` in the child sheet; `IOType` may differ
   (the join holds under every net-naming option of §8.4). Harness entries/ports also carry a matching
   `HarnessType`.
@@ -2243,8 +2259,10 @@ compilation):
   §8.4); with the default options the nets keep their pin-based names (`NetR1_2`);
 * with neither, the nets keep pin-based names: the harness type (type label `Text`) never names nets.
 The entry's wire side joins ordinary nets. Ports/sheet entries with `HarnessType` pass the bundle between sheets,
-matched by name like ordinary ports. Compiling also writes a `<project>.Harness` file listing each
-harness type with its entry names (`HT1=A,B`, `*=A,B` without a type).
+matched by name like ordinary ports. Compiling also writes, for each sheet with harness connectors, a harness
+definition file named like the sheet (`<name>.SchDoc` → `<name>.Harness`) in the sheet's folder, listing each harness
+type of the sheet's connectors with its entry names (`HT1=A,B`, `*=A,B` without a type). Its format and rewrite rules
+are specified in `HARNESS-FORMAT.md`.
 
 ### 8.8 Directives
 
@@ -2385,7 +2403,7 @@ lost.
 
 ## 10. Reader checklist
 
-1. **Container**: open with a complete CFB reader (follow DIFAT: files > ~6.8 MB use it); read `FileHeader`,
+1. **Container**: open with a complete CFB reader (follow DIFAT: files > ~6.8 MiB use it); read `FileHeader`,
    `Storage`, `Additional` if present; ignore CLSIDs and directory order; tolerate missing `Additional`/`Storage`,
    0-byte streams and an `Additional` header other than the usual one.
 1a. **Era**: detect E0–E3 from the header (§1.4): no `MinorVersion` → E0; `MinorVersion=2` + `WEIGHT` → E1, + `Weight`
@@ -2441,33 +2459,33 @@ lost.
 
 ## 11. Unresolved aspects
 
-The following aspects of the format, or of Altium Designer's interpretation of it, are not determined by this
-specification. The section column names where the related rules are specified.
+The following aspects are not determined by this specification.
 
-| Topic | What is undetermined | § |
+| Topic | What is undetermined | Section |
 |---|---|---|
-| Non-ANSI text entered interactively | Byte sequence written for characters outside the ANSI code page when they are entered in Altium Designer, on single-byte code pages and on double-byte code pages (for example GBK); whether the `8E 8E` escape for `Ž` is written in every such case (it is read as `Ž` on load) | 4.5, 4.6, 4.7 |
-| Rotated embedded images | Content of the `Storage` entry named `…\|Orientation=N Degrees` written for a rotated image, and when it is written | 2.5, 6.30 |
-| Minimum sheet content | Whether a sheet without the 27 sheet parameter records loads unchanged; whether pins without a `PinUniqueId` parameter are accepted; how a file without a `Storage` stream is loaded | 9.1, 6.41.2, 6.41.3 |
-| Auto-positioned text | The rule that chooses the text layout when pins are on several sides; the layout for multi-part, mirrored and non-default-justified parts | 7.5 |
-| Older formats and ASCII | Exact correspondence between Altium Designer releases and `MinorVersion` (the markers in the files are in §1.4); the content of files saved in older binary formats or as ASCII, and whether the current release reads an ASCII SchDoc | 1.4, 2.6 |
-| Line widths | Drawn width, in mils, of each `TSize` value; not needed for reading or writing files | 6.0, A.2 |
-| Font table order | Whether fonts of documents reopened at start-up or taken from the preferences enter the session-wide font list | 6.31.2 |
-| Harness data with code symbols | Mechanism by which harness entries are lost on load in files that also contain code-symbol records 220–223 | 6.220–6.223, 9.4 |
-| Value clamps on load | Clamps applied on load to keys other than `HotSpotGridSize`; the general handling of `HotSpotGridSize` values above 10 and below 0.4 | 6.31, 9.4 |
-| Sheet frames | Placement of title-block values (Title, Number, Revision, Drawn By); the ANSI title block on sizes other than those specified | 6.31.3, 6.31.6 |
-| Port drawing | Arrow shape of ports with both ends connected, with only non-wire connections, with the "Port Direction" preferences off, and with `Alignment=2` on vertical ports; why some connected Output or Input ports are drawn plain; drawing of ports and signal harnesses with harness colours and hatching | 6.18.1 |
-| Connection tolerance | Tolerance on metric sheets for buses, bus entries, signal harnesses and harness entries; port end to port end, and sheet entry to port, off-grid | 8.2 |
-| Harness connectivity | Bundle names across sheets and with several labels or ports on one bundle; how harness entries attach to wires | 8.7 |
-| Net-naming priority: off-sheet connector | Position of the off-sheet connector in the net-naming priority order | 8.4 |
-| Net-naming priority: entry versus port | Which of a sheet entry and a port names a net when both are allowed to name nets | 8.4 |
-| Net naming across the hierarchy | General rule for the name of a flattened net when net labels name both sides of a sheet-entry/port connection | 8.4 |
-| Unnamed nets | Which pin of a component is used when several pins of the lowest-sorting designator are on one unnamed net | 8.4 |
-| Net identifier scope | Behaviour under the Hierarchical and Global scopes, including off-sheet connectors; the `.PrjPcb` key and values that store the scope | 8.4, 8.5 |
-| Bus ranges | Descending bus ranges; a net label outside the bus range on a bus-entry wire | 8.6 |
-| Collapsed compile mask | Why a compile mask with `Collapsed=T` excludes nothing that the same mask uncollapsed excludes, and whether collapsing always disables exclusion | 6.211, 8.8 |
-| Records 129 and 138 | Meaning of records 129 and 138 (Altium Designer does not write them back but reacts to them on load; NOTE: probably the object kinds `eObjectDefinition` and `eReuseBlockImplementationInfo`, §6.x) | 6.x |
-| `UseMBCS` | Meaning of the key and its effect on reading double-byte code pages | 4.5 |
+| Non-ANSI text entered interactively | Byte sequence written for characters outside the ANSI code page when they are entered in Altium Designer, on single-byte code pages and on double-byte code pages (for example GBK); whether the `8E 8E` escape for `Ž` is written in every such case (it is read as `Ž` on load) | §4.5, §4.6, §4.7 |
+| Rotated embedded images | Content of the `Storage` entry named `…\|Orientation=N Degrees` written for a rotated image, and when it is written | §2.5, §6.30 |
+| Minimum sheet content | Whether a sheet without the 27 sheet parameter records loads unchanged; whether pins without a `PinUniqueId` parameter are accepted; how a file without a `Storage` stream is loaded | §9.1, §6.41.2, §6.41.3 |
+| Auto-positioned text | The rule that chooses the text layout when pins are on several sides; the layout for multi-part, mirrored and non-default-justified parts | §7.5 |
+| Older formats and ASCII | Exact correspondence between Altium Designer releases and `MinorVersion` (the markers in the files are in §1.4); the content of files saved in older binary formats or as ASCII, and whether the current release reads an ASCII SchDoc | §1.4, §2.6 |
+| Line widths | Drawn width, in mils, of each `TSize` value; not needed for reading or writing files | §6.0, Appendix A.2 |
+| Font table order | Whether fonts of documents reopened at start-up or taken from the preferences enter the session-wide font list | §6.31.2 |
+| Harness data with code symbols | Mechanism by which harness entries are lost on load in files that also contain code-symbol records 220–223 | §6.220–6.223, §9.4 |
+| Value clamps on load | Clamps applied on load to keys other than `HotSpotGridSize`; the general handling of `HotSpotGridSize` values above 10 and below 0.4 | §6.31, §9.4 |
+| Sheet frames | Placement of title-block values (Title, Number, Revision, Drawn By); the ANSI title block on sizes other than those specified | §6.31.3, §6.31.6 |
+| Port drawing | Arrow shape of ports with both ends connected, with only non-wire connections, with the "Port Direction" preferences off, and with `Alignment=2` on vertical ports; why some connected Output or Input ports are drawn plain; drawing of ports and signal harnesses with harness colours and hatching | §6.18.1 |
+| Connection tolerance | Tolerance on metric sheets for buses, bus entries, signal harnesses and harness entries; port end to port end, and sheet entry to port, off-grid | §8.2 |
+| Harness connectivity | Bundle names across sheets and with several labels or ports on one bundle; how harness entries attach to wires | §8.7 |
+| Net-naming priority: off-sheet connector | Position of the off-sheet connector in the net-naming priority order | §8.4 |
+| Net-naming priority: entry versus port | Which of a sheet entry and a port names a net when both are allowed to name nets | §8.4 |
+| Net naming across the hierarchy | General rule for the name of a flattened net when net labels name both sides of a sheet-entry/port connection | §8.4 |
+| Unnamed nets | Which pin of a component is used when several pins of the lowest-sorting designator are on one unnamed net | §8.4 |
+| Net identifier scope | Behaviour under the Hierarchical and Global scopes, including off-sheet connectors | §8.4, §8.5 |
+| Bus ranges | Descending bus ranges; a net label outside the bus range on a bus-entry wire | §8.6 |
+| Collapsed compile mask | Why a compile mask with `Collapsed=T` excludes nothing that the same mask uncollapsed excludes, and whether collapsing always disables exclusion | §6.211, §8.8 |
+| Records 129 and 138 | Meaning of records 129 and 138 (Altium Designer does not write them back but reacts to them on load; NOTE: probably the object kinds `eObjectDefinition` and `eReuseBlockImplementationInfo`, §6.x) | §6.x |
+| `UseMBCS` | Meaning of the key and its effect on reading double-byte code pages | §4.5 |
+| Library `UniqueID`s on placement | Whether interactive placement, copy-paste between sheets, Update From Libraries and placement from a server or a database library keep the `UniqueID`s of the library symbol, as placement through the scripting interface does | §5.6, §7.6, `SCHLIB-FORMAT.md` §13 |
 
 ## Appendix A. Enumerations
 
@@ -2560,7 +2578,7 @@ VisibleGridStyle (not stored in a SchDoc) 0 Dot, 1 Line (TVisibleGrid).
 **A.15 Others**: TParameterSetStyle (43 `Style`) 0 Large, 1 Tiny; TComponentKind §6.1; PinConglomerate bits §6.2;
 `PinName_/PinDesignator_PositionConglomerate` bits §6.2.
 
-**A.16 Default colours (BGR decimal)**:
+**A.16 Default colours (COLORREF decimal)**:
 
 | Object | Colour | Fill |
 |---|---|---|
@@ -2679,7 +2697,7 @@ the `TObjectId` names of the scripting interface; ids from 115 upwards have no n
 Object kinds for which Altium Designer writes no record when an object of that kind is created on its own: 1, 6, 14,
 27, 50–78, 100, 101, 105, 107, 114, 124 and 129–140. Objects of some of these kinds are nevertheless stored when they
 arise otherwise: parameters (27) as records 41 under their owner, and harness connectors, entries, type labels, signal
-harnesses and blankets (named in A.1) as records 215–218 and 225. Kinds above 140 create no object. Records 129, 138, 240 and 241 correspond to no creatable object kind (§6.x).
+harnesses and blankets (named in Appendix A.1) as records 215–218 and 225. Kinds above 140 create no object. Records 129, 138, 240 and 241 correspond to no creatable object kind (§6.x).
 
 ---
 

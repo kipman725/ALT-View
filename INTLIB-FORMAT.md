@@ -1,13 +1,13 @@
 # Altium Designer `.IntLib` File Format Specification (unofficial)
 
-Version 0.7 (draft)
+Version 0.8 (draft)
 
 **Origin of the information.** This specification is based on publicly available information and on analysis of
 integrated library files saved by Altium Designer. No Altium program code was decompiled or examined.
 
-**Status.** Unofficial draft. Not produced, endorsed or reviewed by Altium. Altium and Altium Designer are trademarks
-of Altium LLC and its affiliates, used here only to identify the file format. Provided as is, without warranty: it may
-be incomplete or wrong, and later versions of Altium Designer may change the format.
+**Status.** Unofficial draft. Not produced, endorsed or reviewed by Altium. Altium, Altium Designer, CircuitMaker and
+Protel are trademarks of Altium LLC and its affiliates, used here only to identify the file format. Provided as is,
+without warranty: it may be incomplete or wrong, and later versions of Altium Designer may change the format.
 
 **Licence.** MIT License, Copyright (c) 2026 the INTLIB-FORMAT contributors; full text in the Licence section at the end.
 
@@ -44,8 +44,8 @@ the Altium Designer program.
 The embedded libraries are complete `.SchLib` and `.PcbLib` files; their format is specified in `SCHLIB-FORMAT.md` and
 `PCBLIB-FORMAT.md`, and the schematic records that they contain (RECORD numbers, parameters, model links) follow
 `SCHDOC-FORMAT.md` where a record is shared with schematic sheets. This document does not repeat those formats; it
-describes only the wrapper. The library package that is the source of an `.IntLib` is a project file in the INI format
-of `PRJPCB-FORMAT.md` (§7 here).
+describes only the wrapper. The library package that is the source of an `.IntLib` is specified in `LIBPKG-FORMAT.md`;
+it is a project file in the INI format of `PRJPCB-FORMAT.md` (§7 here).
 
 §2–§3 apply to every reader and writer; §4 is the stream reference; §5 is the relationship between the compiled
 streams and the source files; §6 is what a viewer needs; §8 and §9 collect the requirements for writers and readers;
@@ -79,15 +79,22 @@ from it.
 
 ### 1.2 Conventions
 
-**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT and MAY are to be interpreted as
-described in RFC 2119.
+**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RECOMMENDED,
+MAY and OPTIONAL are to be interpreted as described in RFC 2119.
+
+**Informative notes.** Paragraphs and table cells beginning "NOTE:" are informative, as is any statement qualified
+by "probably"; they describe a probable interpretation that is not part of the specification.
+
+**Normative references.** RFC 2119; Microsoft Compound File Binary File Format (`[MS-CFB]`); ZLIB Compressed Data
+Format (RFC 1950) and DEFLATE (RFC 1951); Windows code pages; `SCHLIB-FORMAT.md`, `PCBLIB-FORMAT.md` and
+`SCHDOC-FORMAT.md` (the embedded libraries and their records); `PRJPCB-FORMAT.md` and `LIBPKG-FORMAT.md` (the source
+package).
+
+**Citations.** Other specifications of this set are cited by file name, e.g. `SCHDOC-FORMAT.md` §6.1.
 
 **Notation.** Offsets are zero-based. `u32` is an unsigned 32-bit integer, little-endian. Byte values are written in
 hexadecimal (`02`). A *block* is a `u32` length followed by that many bytes (§3.1). `{…}*` is zero or more
 repetitions.
-
-**Normative references.** Microsoft Compound File Binary File Format (`[MS-CFB]`); ZLIB Compressed Data Format (RFC 1950)
-and DEFLATE (RFC 1951); Windows code pages.
 
 ### 1.3 Conformance
 
@@ -110,8 +117,10 @@ older releases; the only known differences between releases are in the *content*
 
 An `.IntLib` is a Microsoft Compound File Binary file (the OLE structured storage format of `[MS-CFB]`): signature
 `D0 CF 11 E0 A1 B1 1A E1`, version 3 (major 3, minor 62 = 0x3E), 512-byte sectors, 64-byte mini sectors, mini stream
-cut-off 4096. The root entry has no class identifier. The file size is a multiple of 512. Altium Designer writes the
-same container for `.SchLib`, `.PcbLib`, `.SchDoc` and `.PcbDoc` (see `PCBDOC-FORMAT.md` §2).
+cut-off 4096. The root entry has no class identifier. The file size is a multiple of 512. Altium Designer uses the same
+compound-file parameters (version, sector sizes, cut-off) for `.SchLib`, `.PcbLib`, `.SchDoc` and `.PcbDoc`
+(`PCBDOC-FORMAT.md` §2.1); the root class identifier differs by file type: recent `.SchLib` and `.SchDoc` files carry a
+random one (`SCHLIB-FORMAT.md` §2.2, `SCHDOC-FORMAT.md` §2.2).
 
 Stream and storage names are case-sensitive as written below; note the three spaces in `Parameters   .bin`.
 
@@ -226,9 +235,10 @@ The grammar consumes the stream exactly, with no byte left over.
 
 #### 4.2.1 `Name`
 
-The library reference of the component, the name under which the symbol is stored in the embedded `SchLib` (for
-names longer than 31 characters the storage name inside the `.SchLib` differs, see `SCHLIB-FORMAT.md`; the stream
-holds the full name).
+The library reference of the component, the name under which the symbol is stored in the embedded `SchLib`. The stream
+holds the full name; the storage name inside the `.SchLib` differs for names of 31 characters or more, names with a
+character that a storage name cannot hold (`/ \ : ? * " < > ! |`), and names that collide after these changes
+(`SCHLIB-FORMAT.md` §2.3, §2.3.1).
 
 Components are listed **sorted by `Name`**, over all libraries together, with the case-insensitive, locale-aware
 string comparison of Windows (the "word sort" of `CompareStringEx` with `NORM_IGNORECASE`: hyphens and apostrophes are
@@ -305,21 +315,21 @@ oldest layout (layout 0 of §4.3.3) have none of them:
 | Key | Meaning |
 |---|---|
 | `Comment` | the symbol's comment text (the schematic `Comment` string; `*` when the symbol defines none) |
-| `Component Kind` | `Standard`, or `Standard (No BOM)` (symbols whose component type is "standard, no BOM") |
-| `Component Type` | the same two values (see below) |
+| `Component Kind` | the name of the symbol's component kind (`SCHDOC-FORMAT.md` §6.1): `Standard` (0), `Mechanical` (1), `Graphical` (2), `Net Tie (In BOM)` (3), `Net Tie` (4), `Standard (No BOM)` (5) or `Jumper` (6) |
+| `Component Type` | the same value as `Component Kind` (see below) |
 | `Description` | the symbol's description (`ComponentDescription`); absent when empty |
 | `Designator` | **the library reference**, not the symbol's designator (`R?`) |
 | `Footprint` | name of the *current* footprint model of the symbol; present even when the footprint could not be resolved (§5.4) |
 | `Library Reference` | the component's library reference (= `Name`) |
-| `Pin Count` | the number of pins of the symbol, all parts together; absent in layout 1 (§4.3.3) |
+| `Pin Count` | the number of pin records of display mode 0 of the symbol, all parts together (part 0 included), hidden pins included; absent in layout 1 (§4.3.3). A designator held by several pin records (a pin repeated in every part, or twice in one part) counts once per record; pins of the other display modes are not counted. The value is computed from the pins, not copied from the stored `AllPinCount` (`SCHDOC-FORMAT.md` §6.1), and differs from it where a designator repeats |
 
 In addition every user parameter of the symbol appears, with its name and value as in the schematic library
 (`Manufacturer`, `Value`, `Tolerance`, `Supplier 1`, `Packaging`, `ComponentLink1URL`, …). Parameters whose value is
 empty are omitted. The keys of the symbol's own system parameters are *not* repeated. The value text is the parameter's
 text as written, not its evaluated value.
 
-`Component Type` has the value `Standard` or `Standard (No BOM)`. In files with double-byte text it may be cut short
-(`Stand`, `Standa`; §4.3.5).
+`Component Type` has the same value as `Component Kind`. In files with double-byte text it may be cut short (`Stand`,
+`Standa`; §4.3.5).
 
 #### 4.3.3 Key layouts
 
@@ -405,13 +415,15 @@ that imitate the compiler and by readers that want to interpret the data.
 ### 5.1 Inputs
 
 The input is a library package (§7) listing `.SchLib` and `.PcbLib` documents (and optionally other model files).
-Footprints and models may also be found in the package's search path and in the installed libraries.
+Footprints may also come from the library file that a model link names, from the installed libraries and from the
+package's search paths, in the order of §5.4 (`LIBPKG-FORMAT.md` §6.4).
 
 ### 5.2 Which libraries are embedded
 
 Every `.SchLib` and `.PcbLib` of the package that holds a component or is linked by a model link is embedded, and as a
 whole (a footprint that no symbol uses stays in the embedded `.PcbLib`). A `.PcbLib` that no model link resolves to is
-**not** embedded. Whether an unused `.SchLib` is embedded is not specified. `CKT` and `SIPinModelLibrary` streams are
+**not** embedded. A `.PcbLib` from outside the package's documents that a model link resolves to (§5.4) is embedded in
+the same way. Whether an unused `.SchLib` is embedded is not specified. `CKT` and `SIPinModelLibrary` streams are
 created only for the model files that a component links.
 
 ### 5.3 Numbering of embedded streams
@@ -425,17 +437,27 @@ The embedded streams are numbered from 0 in the order of the package's documents
 The compiler resolves each model link of each symbol. A link is written to `LibCrossRef.Txt` and `Parameters   .bin`
 only if:
 
-1. the model is found (by name) in a `.PcbLib` of the package (or search path); and
+1. the model is found (by name) in one of the model sources below; and
 2. the pin map is valid: every pin of the symbol has a pad with the same designator in the footprint (extra pads are
-   allowed).
+   allowed). A pin that has a map definer (`RECORD=47`, `SCHDOC-FORMAT.md` §6.47) is tested against the pad
+   designators of its map definer instead of its own designator; the other pins of the link are tested against their
+   own designators. Several pins may map to the same pad, and one pin may map to several pads.
 
 A link that fails either test is omitted silently from the stream (the symbol and its `Footprint` parameter are kept);
 Altium Designer reports the problem in its Messages panel. A symbol linking a footprint that does not exist, or a
 three-pin symbol linking a two-pad footprint, gives a component with an empty model list. The footprint name is matched
 without regard to case, and `ModelName` has the spelling of the *link*, not of the footprint. Component aliases of the
-symbol are not listed as components.
+symbol are not listed as components. Map definers are not recorded in `LibCrossRef.Txt` or `Parameters   .bin`; they
+remain only in the embedded `.SchLib`.
 
-When the same footprint name occurs in several `.PcbLib` files of the package, the first in package order is used.
+The compiler takes the footprint from the first of these sources that holds it (`LIBPKG-FORMAT.md` §6.4):
+
+1. the library file named by the link (`ModelDatafile<i>`, `SCHDOC-FORMAT.md` §6.45), when the link names one;
+2. the `.PcbLib` documents of the package, the first in package order;
+3. the installed libraries;
+4. the package's search paths (`[SearchPath<n>]`, `LIBPKG-FORMAT.md` §5.5).
+
+A `.PcbLib` that lies in the package folder but is none of these is not used.
 
 ### 5.5 Duplicate library references
 
@@ -460,7 +482,8 @@ Compiling equal sources gives identical streams: `Version.Txt`, `Parameters   .b
 byte-identical, compressed bytes included (the zlib output is deterministic), and `LibCrossRef.Txt` differs only in
 `SourcePath` and `ModelSourcePath`. Only the compound file's time stamps (§2.1) and the source paths change.
 
-Compiling a package also installs the output `.IntLib` in Altium Designer's installed libraries.
+With `[Design] OpenOutputs=1`, the default of a package, compiling also installs the output `.IntLib` in Altium
+Designer's installed libraries; with `OpenOutputs=0` it does not (`LIBPKG-FORMAT.md` §7.3).
 
 ---
 
@@ -488,8 +511,8 @@ parameters.
 
 ## 7. Source package (`.LibPkg`)
 
-The source of an integrated library is a *library package* project: a text file in the INI format of
-`PRJPCB-FORMAT.md`, written by Altium Designer as:
+The source of an integrated library is a *library package* project, specified in `LIBPKG-FORMAT.md`: a text file in
+the INI format of `PRJPCB-FORMAT.md`, written by Altium Designer as:
 
 ```
 [Design]
@@ -505,10 +528,12 @@ DocumentPath=Lib.PcbLib
 ```
 
 Only `[Design]` and the `[Document<n>]` sections with `DocumentPath` are required: a package containing exactly
-`[Design] Version=1.0` and the document list compiles without any message. The package's own settings (output path,
-search paths, error reporting) are those of any project (`PRJPCB-FORMAT.md` §6). The integrated library is written to
-`Project Outputs for <package name>\<package name>.IntLib` beside the package. Document paths are relative to the
-`.LibPkg` or absolute; the order of `[Document<n>]` is the order of §5.3.
+`[Design] Version=1.0` and the document list compiles without any message. The package's own settings (output folder,
+search paths, error reporting) are specified in `LIBPKG-FORMAT.md` §5. The integrated library is written as
+`<package name>.IntLib` into the package's output folder: by default `Project Outputs for <package name>` beside the
+package, or the folder of `[Generic_EDE] OutputDir` or `[Design] OutputPath` (`LIBPKG-FORMAT.md` §7.2). With
+`[Generic_IntLibOptions] OldFormat=True` Altium Designer 26 writes no `.IntLib` (`LIBPKG-FORMAT.md` §5.6). Document
+paths are relative to the `.LibPkg` or absolute; the order of `[Document<n>]` is the order of §5.3.
 
 ---
 
@@ -542,6 +567,8 @@ search paths, error reporting) are those of any project (`PRJPCB-FORMAT.md` §6)
 
 ## 10. Unresolved aspects
 
+The following aspects are not determined by this specification.
+
 | Topic | What is undetermined | Section |
 |---|---|---|
 | `One` field | Its meaning; whether values other than 0, 1 and 2 are accepted. | §4.2.4 |
@@ -554,6 +581,7 @@ search paths, error reporting) are those of any project (`PRJPCB-FORMAT.md` §6)
 | Unused schematic libraries | Whether a `.SchLib` of the package without any compiled component is embedded. | §5.2 |
 | Trailer order | Whether Altium Designer relies on the sorted order of the library model records. | §4.3.1 |
 | Duplicate resolution | Why some files keep the copy of a duplicate library reference from the higher-numbered library. | §5.5 |
+| Model sources | Whether the compiler goes on to the other sources when the library file named by a link does not hold the footprint; the order among several installed libraries that hold it (`LIBPKG-FORMAT.md` §11). | §5.4 |
 
 ---
 
@@ -568,7 +596,7 @@ search paths, error reporting) are those of any project (`PRJPCB-FORMAT.md` §6)
 | `SI` | signal-integrity model | `SIPinModelLibrary/<n>.silib` |
 
 The model-link record of the schematic library uses the same type names (`ModelType=PCBLIB`, `SIM`, `SI`, `PCB3DLib`:
-`SCHDOC-FORMAT.md`).
+`SCHDOC-FORMAT.md` §6.45).
 
 ### A.2 Constants
 
