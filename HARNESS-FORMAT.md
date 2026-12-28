@@ -1,12 +1,12 @@
 # Altium Designer `.Harness` File Format Specification (unofficial)
 
-Version 0.5 (draft)
+Version 0.6 (draft)
 
 **Origin of the information.** This specification is based on publicly available information and on analysis of
 harness definition files saved by Altium Designer. No Altium program code was decompiled or examined.
 
-**Status.** Unofficial draft. Not produced, endorsed or reviewed by Altium. Altium and Altium Designer are trademarks
-of Altium LLC and its affiliates, used here only to identify the file format. Provided as is, without warranty: it may
+**Status.** Unofficial draft. Not produced, endorsed or reviewed by Altium. Altium, Altium Designer, CircuitMaker and
+Protel are trademarks of Altium LLC and its affiliates, used here only to identify the file format. Provided as is, without warranty: it may
 be incomplete or wrong, and later versions of Altium Designer may change the format.
 
 **Licence.** MIT License, Copyright (c) 2026 the HARNESS-FORMAT contributors; full text in the Licence section at the end.
@@ -40,9 +40,9 @@ to write sheets whose harness definitions Altium Designer accepts without a viol
 that predefine harness connectors. It describes the data in the files only, not the Altium Designer program.
 
 The schematic records that use harness types (harness connector 215, harness entry 216, harness type label 217, signal
-harness 218, and the `HarnessType` key of ports and sheet entries) are specified in `SCHDOC-FORMAT.md` (§6.215–6.218,
-§8.7); the way a project lists a definition file is in `PRJPCB-FORMAT.md` (§6.3, §9.1). This document refers to them only
-where the definition file depends on their content (§6).
+harness 218, and the `HarnessType` key of ports and sheet entries) are specified in `SCHDOC-FORMAT.md` §6.215–6.218,
+§6.18, §6.16 and §8.7; the way a project lists a definition file is in `PRJPCB-FORMAT.md` §6.3 and §9.1. This document
+refers to them only where the definition file depends on their content (§6).
 
 ### 1.1 Overview
 
@@ -70,12 +70,18 @@ such a line, and Altium Designer writes a line for every harness type a harness 
 
 ### 1.2 Conventions
 
-**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT and MAY are to be interpreted as
-described in RFC 2119.
+**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT,
+RECOMMENDED, MAY and OPTIONAL are to be interpreted as described in RFC 2119.
+
+**Informative notes.** Paragraphs and table cells beginning "NOTE:" are informative, as is any statement qualified by
+"probably"; they describe a probable interpretation that is not part of the specification.
 
 **Notation.** `⏎` stands for the line end (CR LF). `<x>` is a placeholder. A *definition* is one line of the file.
 
-**Normative references.** Windows code pages; ABNF (RFC 5234) for the notation of §3.
+**Normative references.** RFC 2119; ABNF (RFC 5234) for the notation of §3; Windows ANSI code pages;
+`SCHDOC-FORMAT.md` (the sheet records of §6).
+
+**Citations.** Other specifications of this set are cited by file name, e.g. `SCHDOC-FORMAT.md` §8.7.
 
 ### 1.3 Conformance
 
@@ -100,9 +106,9 @@ lines (§2.3).
 **Name and place.** The file belongs to one schematic sheet and has the sheet's file name with the extension
 `.Harness`, in the same folder; the set of harness types in the file is the set of connector types of that sheet
 (§6.2). Altium Designer creates the file when a sheet with a harness connector is opened and its project compiled
-(§7.1), and re-creates it if it is missing. A definition file listed in the project is a `[Document<n>]` section with
-`DocumentPath=<name>.Harness`, in the project folder or a subfolder (`PRJPCB-FORMAT.md` §9.1). The project does not have
-to list it: Altium Designer creates and uses definition files next to the sheets of projects that do not list them.
+(§7.1), and re-creates it if it is missing. A definition file listed in the project is a `[Document<n>]` section whose
+`DocumentPath` names the `.Harness` file (`PRJPCB-FORMAT.md` §6.3; path forms §7.1); the Projects panel shows it under
+*Settings* › *Harness Definitions Files* (`PRJPCB-FORMAT.md` §9.1). The project does not have to list it: Altium Designer creates and uses definition files next to the sheets of projects that do not list them.
 
 ### 2.2 Character encoding and byte order mark
 
@@ -209,8 +215,10 @@ updates (§7.2). Altium Designer's documentation writes the keyword as `Locked;`
 
 ### 5.3 Entry names
 
-An entry is the name of one member of the harness. In a sheet it is the `Name` of a harness entry (216); at compile
-time a member net is named `<bundle>.<entry>` (SCHDOC §8.7).
+An entry is the name of one member of the harness. In a sheet it is the `Name` of a harness entry (216). At compile
+time a member net is named `<bundle>.<entry>` only when a net label on the signal harness, or a harness port with
+*Allow Ports to Name Nets* on, names the bundle; otherwise the member nets keep their pin-based names
+(`SCHDOC-FORMAT.md` §8.7).
 
 | Fact | Detail |
 |---|---|
@@ -267,12 +275,14 @@ Designer does to avoid a spurious difference; sorting in byte order is harmless.
 
 ### 6.1 Harness types in the sheet
 
-A sheet (`SCHDOC-FORMAT.md` §6.215–6.218) holds harness objects in its `Additional` stream:
+A sheet holds the harness objects in its `Additional` stream (`SCHDOC-FORMAT.md` §2.4, §6.215–6.218):
 
 * a **harness connector** (215) with child **harness entries** (216, `Name`, optional `HarnessType`) and exactly one
   harness type label (217, `IndexInSheet=-1`, `Text` = harness type, `*` for none);
-* a **signal harness** (218) line joining a connector to a port or another connector;
-* **ports** (18) and **sheet entries** (16) with `HarnessType` set, passing the bundle to another sheet.
+* a **signal harness** (218) line joining a connector to a port or another connector.
+
+The objects that pass a bundle to another sheet are ordinary records of the `FileHeader` stream: **ports** (18) and
+**sheet entries** (16) with `HarnessType` set (`SCHDOC-FORMAT.md` §6.18, §6.16).
 
 The definition file records the *shape* of the harness types those objects use. The compiler resolves a harness
 reached through a port or sheet entry by looking its `HarnessType` up in the definition files of the project.
@@ -391,6 +401,8 @@ A compile also reports *Unconnected Harness Entry* warnings for entries without 
 ---
 
 ## 10. Unresolved aspects
+
+The following aspects are not determined by this specification.
 
 | Topic | What is undetermined | Section |
 |---|---|---|

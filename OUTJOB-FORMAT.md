@@ -1,13 +1,13 @@
 # Altium Designer `.OutJob` File Format Specification (unofficial)
 
-Version 0.6 (draft)
+Version 0.7 (draft)
 
 **Origin of the information.** This specification is based on publicly available information and on analysis of
 Output Job files saved by Altium Designer. No Altium program code was decompiled or examined.
 
-**Status.** Unofficial draft. Not produced, endorsed or reviewed by Altium. Altium and Altium Designer are trademarks
-of Altium LLC and its affiliates, used here only to identify the file format. Provided as is, without warranty: it may
-be incomplete or wrong, and later versions of Altium Designer may change the format.
+**Status.** Unofficial draft. Not produced, endorsed or reviewed by Altium. Altium, Altium Designer, CircuitMaker and
+Protel are trademarks of Altium LLC and its affiliates, used here only to identify the file format. Provided as is,
+without warranty: it may be incomplete or wrong, and later versions of Altium Designer may change the format.
 
 **Licence.** MIT License, Copyright (c) 2026 the OUTJOB-FORMAT contributors; full text in the Licence section at the end.
 
@@ -47,11 +47,15 @@ files an output job *generates*.
 records; §8 how outputs find their documents and variants; §9 how a job relates to its project; §10 and §11 collect
 the requirements for writers and readers; §12 lists the aspects of the format that are not yet determined.
 
-The grammar is the grammar of `PRJPCB-FORMAT.md` §3, and the `[OutputGroup<n>]` section of a project file
-(`PRJPCB-FORMAT.md` §6.9) has the same layout as the `[OutputGroup1]` section of an output job; only the container
-(medium) keys of §6.3 are additional. The documents that outputs read (`PcbDoc`, `SchDoc`, `PCBDwf`, `BomDoc`) have
-their own specifications (`PCBDOC-FORMAT.md`, `SCHDOC-FORMAT.md`); layer identifiers are those of `PCBDOC-FORMAT.md`
-§5.7.2.
+The grammar is the grammar of `PRJPCB-FORMAT.md` §3. The `[OutputGroup<n>]` sections of a project file
+(`PRJPCB-FORMAT.md` §6.9) use the output keys of §6.4 (`OutputType<k>`, `OutputName<k>`, `OutputDocumentPath<k>`,
+`OutputVariantName<k>`, `OutputEnabled<k>`, `OutputDefault<k>`, `PageOptions<k>` and the option records of §6.5) and
+the group keys `Name`, `Description`, `TargetPrinter` and `PrinterOptions`; the other keys of `[OutputGroup1]` (the
+medium keys of §6.3, `TargetOutputMedium`, `VariantName`, `VariantScope`, `CurrentConfigurationName`,
+`IncludedInRelease`, `OutputCategory<k>`, `OutputEnabled<k>_OutputMedium<j>`, `PcbPrintPreferences<k>`) occur only in
+output jobs. The documents that outputs read have their own specifications: `.PcbDoc` (`PCBDOC-FORMAT.md`), `.SchDoc`
+(`SCHDOC-FORMAT.md`), `.PCBDwf` (`PCBDWF-FORMAT.md`) and `.BomDoc` (`BOMDOC-FORMAT.md`); layer identifiers are those of
+`PCBDOC-FORMAT.md` §5.7.2.
 
 ### 1.1 Overview
 
@@ -96,15 +100,20 @@ RelativeOutputPath3=...
 
 An output job holds no design data: documents are named by path (or by a token such as `[Project Physical Documents]`),
 and the options reference layers, units and report columns only. The job is listed in the project as a document
-(`PRJPCB-FORMAT.md` §6.3, Settings, *Output Job Files*, `.OutJob`).
+(`PRJPCB-FORMAT.md` §6.3; folder *Settings*, *Output Job Files*, `PRJPCB-FORMAT.md` §9.1).
 
 ### 1.2 Conventions
 
-**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT and MAY are to be interpreted as
-described in RFC 2119.
+**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RECOMMENDED,
+MAY and OPTIONAL are to be interpreted as described in RFC 2119.
 
-**Notes.** A paragraph or table cell that begins with "NOTE:" is informative: it states a probable interpretation that
-this specification does not establish.
+**Informative notes.** Paragraphs and table cells beginning "NOTE:" are informative, as is any statement qualified
+by "probably"; they describe a probable interpretation that is not part of the specification.
+
+**Normative references.** RFC 2119; `PRJPCB-FORMAT.md` (grammar and project sections); `PCBDOC-FORMAT.md` (units and
+layer identifiers).
+
+**Citations.** Other specifications of this set are cited by file name, e.g. `SCHDOC-FORMAT.md` §6.1.
 
 **Notation.** `[Name]` is a section header. `<n>`, `<k>`, `<j>` in a key name stand for a decimal number written
 without leading zeros, starting at 1 (`OutputType<k>` = `OutputType1`, `OutputType2`, …). A *key family* is a set of keys
@@ -156,11 +165,11 @@ A `.OutJob` file of zero bytes is not a valid output job; Altium Designer opens 
   a UTF-8 BOM also exist.
 * Text outside ASCII occurs only in names and paths (`OutputName<k>`, `OutputMedium<k>`, `DocumentPath`, file names).
 
-Readers MUST decode as UTF-8 when the BOM is present. Without BOM a reader SHOULD try UTF-8 and fall back to the ANSI
-code page (cp1252) (Altium Designer itself uses the ANSI code page, so it mis-decodes a UTF-8 file without BOM).
-Writers MUST write UTF-8 with BOM when the text has non-ASCII characters (Altium Designer reads and keeps it), and
-SHOULD omit it otherwise. Writing cp1252 without BOM is what Altium Designer itself does, but it cannot hold characters
-outside that code page.
+Readers MUST decode as UTF-8 when the BOM is present. Without BOM a reader SHOULD decode as `PRJPCB-FORMAT.md` §2.2
+specifies: as UTF-8 when the bytes are valid UTF-8, otherwise in the ANSI code page (cp1252). Altium Designer itself
+uses the ANSI code page, so it mis-decodes a UTF-8 file without BOM. Writers MUST write UTF-8 with BOM when the text has
+non-ASCII characters (Altium Designer reads and keeps it), and SHOULD omit it otherwise. Writing cp1252 without BOM is
+what Altium Designer itself does, but it cannot hold characters outside that code page.
 
 ### 2.3 Line ends
 
@@ -181,8 +190,9 @@ Additions and differences:
   Place column lists to tens of thousands). Readers MUST NOT limit the line length.
 * **Duplicate sections and keys.** Altium Designer writes no section twice and no key twice within a section; a few
   *property lists* contain a name twice (§4.4).
-* **Letter case.** Section and key names have a fixed letter case. Output type names (`OutputType<k>`), medium
-  types and record names are case-sensitive tokens (§7, Appendix A).
+* **Letter case.** Section and key names have a fixed letter case. Unlike a project file (`PRJPCB-FORMAT.md` §3.2),
+  Altium Designer reads the section names of an output job case-insensitively (§10.3). Output type names
+  (`OutputType<k>`), medium types and record names are case-sensitive tokens (§7, Appendix A).
 * **Numbering.** Families (`OutputType<k>`, `OutputMedium<k>`, `Configuration<k>_Item<j>`) are numbered from 1 without
   gaps.
 
@@ -207,8 +217,8 @@ with two decimals in `PageOptions<k>` (`PrintScale=1.00`).
 
 ### 4.3 Colours and layer identifiers
 
-Colours (`Color For TopLayer=255`) are Windows `COLORREF` integers (`0x00BBGGRR`, `R + 256·G + 65536·B`, low byte = red;
-the convention of `PCBDOC-FORMAT.md` §4.12). The default layer colours in `PcbPrintPreferences` are
+Colours (`Color For TopLayer=255`) are decimal COLORREF (`0x00BBGGRR`, low byte red; `R + 256·G + 65536·B`), the
+convention of `PCBDOC-FORMAT.md` §4.12. The default layer colours in `PcbPrintPreferences` are
 `Color For TopLayer=255` (red), `Color For BottomLayer=16711680` (blue) and `Color For Mechanical1=8388736` (purple).
 Layers are named in three ways: by token (`Layer=TopLayer`, `Layer=Mechanical13`, `Layer=MultiLayer`; Appendix A.4), by
 display name (`Top Layer`, `Mechanical Layer 30`, `Internal Plane 1`) in layer-pair keys and colour tables, and by
@@ -586,7 +596,7 @@ drawing document.
 `ExpandPort`, `ExpandSheetNum`, `ExpandDocNum`; `PrintArea` with `PrintAreaRect.X1…Y2`; `NoERCSymbolsToShow`, a list
 of quoted symbol names) and a `PageOptions<k>`. `Electrical Rules Check` has `ERCReportView`: `ERCType<n>` (the report
 level per violation kind, 0…3), `ERCConnectionMatrixL<n>` (the connection matrix, one string per row, letters
-`N`, `W`, `E`, `F`; the same encoding as the project file's `[Connection Matrix]`, `PRJPCB-FORMAT.md` §6.14),
+`N`, `W`, `E`, `F`; the same encoding as the project file's `[ERC Connection Matrix]`, `PRJPCB-FORMAT.md` §6.14),
 column order, sort and visibility keys (`ERCClassColumnOrder`, …), `ERCReportGrouping`. `Design Rules Check` has no
 single record kind: its items are the DRC option keys (`Record=none`), plus `DrillView`, `SchPrintView`, `GerberView`
 and `SinglePinNetsView` records (§12). `Differences Report` has `DiffReportView` with `DifferenceLevel<n>` (the
@@ -626,7 +636,8 @@ Column names in `GroupOrder`, `SortOrder` and `VisibleOrder*` are the column nam
 `Supplier Subtotal <i>`; and any component parameter name): the set is open, and names may contain spaces and special
 characters such as `-`, `(`, `)` and `@`.
 
-`OutputDocumentPath<k>` of a BOM is `[ActiveBOM Document]`, a `.PcbDoc` or empty (§8.2).
+`OutputDocumentPath<k>` of a BOM is `[ActiveBOM Document]`, a `.PcbDoc` or empty (§8.2). When the project lists a
+`.BomDoc`, the BOM output applies the layout settings stored in it (`BOMDOC-FORMAT.md` §9.4).
 
 #### 7.3.4 Column lists (Pick Place)
 
@@ -685,7 +696,7 @@ empty), `File<n>` of `Copy Files` (with tokens of §8.2), `PlotBoardProfileFileN
 | Token | Where | Meaning |
 |---|---|---|
 | `[Project Physical Documents]` | `OutputDocumentPath` | all physical documents of the project (all sheets) |
-| `[ActiveBOM Document]` | `OutputDocumentPath` of a BOM | the project's `ActiveBOM.BomDoc` |
+| `[ActiveBOM Document]` | `OutputDocumentPath` of a BOM | the project's ActiveBOM document: the `<name>.BomDoc` the project lists (`BOMDOC-FORMAT.md` §9.4) |
 | `[Project]` | `OutputDocumentPath`, `File<n>` | the whole project |
 | `[Project Dir]` | `File<n>` of `Copy Files` | the project folder |
 | `[Media Name]`, `[Media Type]` | `OutputPathMedia<j>` | the medium's name / type as a folder name |
@@ -709,8 +720,8 @@ project: names that do not exist in the project occur, and Altium Designer keeps
 
 Altium Designer writes `VariantScope=2` back as `1` when the project has no such configuration.
 
-`CurrentConfigurationName` names a project *configuration* (`PRJPCB-FORMAT.md` §6.7): `Default Configuration`, or a
-name chosen by the user such as `Fabrication` or `Assembly`.
+`CurrentConfigurationName` names a project *configuration* by its `Name` (`PRJPCB-FORMAT.md` §6.7): `Sources` (new
+projects) or `Default Configuration` (older ones), `Assembly`, `Fabrication`, or a name chosen by the user.
 
 ### 8.4 Special strings and expressions
 
@@ -743,8 +754,8 @@ drill, ODB++, IPC-2581, PDF, STEP) are standards or documented elsewhere and are
 `ReleaseManaged<j>=1` puts the medium's output under the project's `[Release]` target folder when the project is released
 (`PRJPCB-FORMAT.md` §6.20, `[Release]`). `IncludedInRelease` (group) occurs only in files of the oldest layout (no vault
 fields, no `VariantName`); its meaning is not specified. NOTE: It probably selects whether the job is part of the
-release; in current releases the jobs used by a release are assigned in the project's release settings, not in the job.
-A writer SHOULD omit it.
+release; in current releases the jobs used by a release are assigned in the project, as the `OutputJobFileName<k>`
+keys of a `[Configuration<n>]` section (`PRJPCB-FORMAT.md` §6.7), not in the job. A writer SHOULD omit it.
 
 ---
 
@@ -839,6 +850,8 @@ followed by `[PublishSettings]` and `[GeneratedFilesSettings]` blocks for the me
 
 ## 12. Unresolved aspects
 
+The following aspects are not determined by this specification.
+
 | Topic | What is undetermined | Section |
 |---|---|---|
 | `PublishMethod<j>` on other media | The meaning of the values `2`, `3` and `5` on `PublishToWeb`, `Multimedia` and `GeneratedFiles` media. | §6.6 |
@@ -930,6 +943,9 @@ Token, `OutputCategory`, option record kinds:
 | `ExportVRML` | Export | `ExportSTEPView` |
 | `PLDNetList` | (none) | (none) |
 | `Export Comments` | Report | `ExportCommentsView` |
+
+The output groups of project files also hold the tokens `BOM_ReportManufacturing` and `BOM_ReportCompare`
+(`PRJPCB-FORMAT.md` §6.9); they are not known in output jobs.
 
 ### A.2 Medium kinds
 

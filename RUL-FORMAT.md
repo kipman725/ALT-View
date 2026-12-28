@@ -1,13 +1,13 @@
 # Altium Designer `.RUL` File Format Specification (unofficial)
 
-Version 0.5 (draft)
+Version 0.7 (draft)
 
 **Origin of the information.** This specification is based on publicly available information and on analysis of
 design rule files saved by Altium Designer. No Altium program code was decompiled or examined.
 
-**Status.** Unofficial draft. Not produced, endorsed or reviewed by Altium. Altium and Altium Designer are trademarks
-of Altium LLC and its affiliates, used here only to identify the file format. Provided as is, without warranty: it may
-be incomplete or wrong, and later versions of Altium Designer may change the format.
+**Status.** Unofficial draft. Not produced, endorsed or reviewed by Altium. Altium, Altium Designer, CircuitMaker and
+Protel are trademarks of Altium LLC and its affiliates, used here only to identify the file format. Provided as is,
+without warranty: it may be incomplete or wrong, and later versions of Altium Designer may change the format.
 
 **Licence.** MIT License, Copyright (c) 2026 the RUL-FORMAT contributors; full text in the Licence section at the end.
 
@@ -37,7 +37,7 @@ Appendix A. Reference tables · Appendix B. Glossary · Licence
 This document specifies the PCB rule file (`*.rul`) that Altium Designer's *PCB Rules and Constraints Editor* writes
 with **Export Rules** and reads with **Import Rules**: the file framing, how a rule is written, and how the file differs
 from the `Rules6` storage of a `.PcbDoc`. The meaning of every rule key is **not** repeated here: it is the one of
-`PCBDOC-FORMAT.md` §6.6 (`Rules6`), which this document refers to as "PCBDOC §6.6". Its purpose is interoperability: to
+`PCBDOC-FORMAT.md` §6.6 (`Rules6`). Its purpose is interoperability: to
 let independent software read the rules of a rule file, write rule files Altium Designer imports, and convert between
 rule files and the rules of a PCB document.
 
@@ -57,10 +57,16 @@ with Altium Designer for the autorouter (§7); it is not what the export command
 
 ### 1.2 Conventions
 
-**Requirement keywords.** MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT and MAY are to be interpreted as described in
-RFC 2119.
+**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RECOMMENDED,
+MAY and OPTIONAL are to be interpreted as described in RFC 2119.
 
-**Normative references.** Windows code pages (Windows-1252 and others).
+**Informative notes.** Paragraphs and table cells beginning "NOTE:" are informative, as is any statement qualified by
+"probably"; they describe a probable interpretation that is not part of the specification.
+
+**Normative references.** RFC 2119; Windows code pages (Windows-1252 and others); `PCBDOC-FORMAT.md` (the keys and
+values of `Rules6`).
+
+**Citations.** Other specifications of this set are cited by file name, e.g. `` `SCHDOC-FORMAT.md` §6.1 ``.
 
 ### 1.3 Conformance
 
@@ -71,7 +77,7 @@ RFC 2119.
 
 No version information is stored in the file. Altium Designer 26 writes the key `CUSTOMRULESETNAME` (§4) and the
 rule-tree order of §5. Earlier versions write the same format without `CUSTOMRULESETNAME`, in kind-number order, and may
-lack keys that later versions added to a rule kind (for example `ISTENTINGTOP` of `SolderMaskExpansion`, PCBDOC
+lack keys that later versions added to a rule kind (for example `ISTENTINGTOP` of `SolderMaskExpansion`, `PCBDOC-FORMAT.md`
 §6.6.4). Altium Designer 26 imports such a file and, exporting it again, writes the same lines except for the added
 keys, the last key and the line order.
 
@@ -85,7 +91,7 @@ keys, the last key and the line order.
   code page with Windows' best-fit mapping, and writes `?` for a character without one: on a Windows-1252 system a rule
   named `T_Ωµ中` with the comment `c_Ω中` is exported as `T_O`, 0xB5, `?` and `c_O?`. The conversion is lossy and there
   is **no** `UNICODE=EXISTS` / `UNICODE__` twin in the file, although the same rule's `Rules6` record has one
-  (PCBDOC §4.7). On import, bytes are decoded in the code page: a name written as `E9 B0` is shown and stored as `é°`
+  (`PCBDOC-FORMAT.md` §4.7). On import, bytes are decoded in the code page: a name written as `E9 B0` is shown and stored as `é°`
   (the `Rules6` record then gets a `UNICODE` twin). A reader MUST NOT assume UTF-8 or UTF-16. The encoding written on a
   double-byte (DBCS) system is not specified (§12).
 * **Scope expressions are converted the same way.** A `Clearance` rule scoped to a net named `NetA_µ°é1` (first
@@ -105,7 +111,7 @@ keys, the last key and the line order.
 * **Line break: CRLF**, every line including the last, so the file ends with `0xB6 0x0D 0x0A`. Altium Designer imports
   a file with LF line breaks and without a final line break. Readers MUST accept CR LF, LF and a missing final line
   break; writers SHOULD write CRLF.
-* Lines are not wrapped; a `Width` rule of a 32-layer stack can be several kilobytes (PCBDOC §6.6.4). Readers MUST NOT
+* Lines are not wrapped; a `Width` rule of a 32-layer stack can be several kilobytes (`PCBDOC-FORMAT.md` §6.6.4). Readers MUST NOT
   limit the line length.
 
 ## 3. Record grammar
@@ -120,7 +126,7 @@ EOL     := CR LF | LF
 
 * One line = one rule. There is no blank line between rules and none at the end (the file ends with the line break of
   the last rule). A reader SHOULD skip empty lines.
-* **No leading `|`**. Where a `Rules6` payload normally starts with `|` (PCBDOC §3.2), the line starts directly with the
+* **No leading `|`**. Where a `Rules6` payload normally starts with `|` (`PCBDOC-FORMAT.md` §3.2), the line starts directly with the
   first key, `SELECTION`. Writers MUST NOT write a leading `|`: Altium Designer **silently skips** a line that starts
   with `|` on import; the rule is not listed in the import dialog and not imported, and the other lines are. A reader of
   its own MAY accept a leading `|`.
@@ -134,16 +140,16 @@ EOL     := CR LF | LF
   has the empty value). On import `COMMENT= ` and `COMMENT=` both give an empty comment in `Rules6`; `COMMENT=hello world`
   is kept. A reader SHOULD treat a value of exactly one space as empty; a real one-space comment cannot be represented.
   How Altium Designer imports a one-space value of a key other than `COMMENT` is not specified.
-* There is no escape for `|` or `=` inside a value; they are written raw, as in `Rules6` (PCBDOC §3.2). Writers SHOULD
+* There is no escape for `|` or `=` inside a value; they are written raw, as in `Rules6` (`PCBDOC-FORMAT.md` §3.2). Writers SHOULD
   NOT put `|` in a name, scope expression or comment.
-* Keys are upper case; readers SHOULD compare them case-insensitively (PCBDOC §3.2).
-* Numbers, units, booleans and enumerations are written as in `Rules6` (PCBDOC §6.6.3, §4.2–§4.4): `3.5mil`,
+* Keys are upper case; readers SHOULD compare them case-insensitively (`PCBDOC-FORMAT.md` §3.2).
+* Numbers, units, booleans and enumerations are written as in `Rules6` (`PCBDOC-FORMAT.md` §6.6.3, §4.2–§4.4): `3.5mil`,
   `71497.9375mil`, `TRUE`/`FALSE`, `0.00000000000000E+0000` for angles, the `ClearanceObj_Arc-ClearanceObj_Hole:98425`
   list of `OBJECTCLEARANCES` in integer units of 1/10 000 mil.
 
 ## 4. Relation to `Rules6`
 
-A `.RUL` line is the **current form** of a `Rules6` record's text (PCBDOC §3.3 and §6.6.1), followed in files of
+A `.RUL` line is the **current form** of a `Rules6` record's text (`PCBDOC-FORMAT.md` §3.3 and §6.6.1), followed in files of
 Altium Designer 26 by one more key; the only other differences are the missing leading `|` and the empty values of §3:
 
 * **`CUSTOMRULESETNAME`**: the name of the rule set the rule belongs to (`Default Rule Set` in a document with only that
@@ -152,23 +158,23 @@ Altium Designer 26 by one more key; the only other differences are the missing l
 
 1. **Same keys, same order.** For every rule kind, the key sequence of a line equals the key sequence of a `Rules6`
    record of the same kind written by Altium Designer, apart from the number of per-layer key groups (`Width` and
-   `DiffPairsRouting` carry one group of keys per layer, PCBDOC §6.6.4). Key names, the common keys of PCBDOC §6.6.1
-   (`SELECTION`, `LAYER`, … `DEFINEDBYLOGICALDOCUMENT`) and the kind-specific keys of PCBDOC §6.6.4/§6.6.5 are those
+   `DiffPairsRouting` carry one group of keys per layer, `PCBDOC-FORMAT.md` §6.6.4). Key names, the common keys of `PCBDOC-FORMAT.md` §6.6.1
+   (`SELECTION`, `LAYER`, … `DEFINEDBYLOGICALDOCUMENT`) and the kind-specific keys of `PCBDOC-FORMAT.md` §6.6.4/§6.6.5 are those
    of `Rules6` and are not repeated here.
 2. **Differences from a `Rules6` record**:
 
 | Aspect | `Rules6` binary record | `.RUL` line |
 |---|---|---|
-| framing | `u16 kind` + `u32 length` + text + NUL (PCBDOC §3.3) | text + 0xB6 + EOL; the kind is only in `RULEKIND` |
+| framing | `u16 kind` + `u32 length` + text + NUL (`PCBDOC-FORMAT.md` §3.3) | text + 0xB6 + EOL; the kind is only in `RULEKIND` |
 | leading `|` | present on most records | never |
 | empty values | `COMMENT=` | `COMMENT= ` (one space), also `OBJECTCLEARANCES= ` |
 | rule set | not in the record | `CUSTOMRULESETNAME=<set>` as last key (Altium Designer 26) |
-| old-form keys | none in the binary record (the ASCII `.PcbDoc` writes the old form, PCBDOC §2.7) | none |
-| `UNICODE=EXISTS` / `UNICODE__` twins | written for non-ASCII values (PCBDOC §4.7) | never; non-ASCII text is converted to the code page, lossily (§2) |
-| record order | any; significant to violation records (PCBDOC §6.6) | rule-tree order (Altium Designer 26) or kind number (earlier versions), then `PRIORITY` (§5) |
+| old-form keys | none in the binary record (the ASCII `.PcbDoc` writes the old form, `PCBDOC-FORMAT.md` §2.7) | none |
+| `UNICODE=EXISTS` / `UNICODE__` twins | written for non-ASCII values (`PCBDOC-FORMAT.md` §4.7) | never; non-ASCII text is converted to the code page, lossily (§2) |
+| record order | any; significant to violation records (`PCBDOC-FORMAT.md` §6.6) | rule-tree order (Altium Designer 26) or kind number (earlier versions), then `PRIORITY` (§5) |
 | `PRIORITY` | the rule's priority in its kind in the document | the document's priority when all rules are exported |
 | `UNIQUEID` | per document | the document's value on export; **kept** from the file on import, even when another rule of the document already has the same value (no message; the two rules then share it) |
-| `LAYER` | `TOP` or `UNKNOWN` (PCBDOC §6.6.1) | `TOP` or `UNKNOWN` |
+| `LAYER` | `TOP` or `UNKNOWN`; for rooms `TOP` or `BOTTOM`, the room's side (`PCBDOC-FORMAT.md` §6.6.1, §6.6.6) | the same values |
 
 3. **Rule values in an export are the values at the export**, not a reference to the document: a file and a document
    may hold different values for the same rule.
@@ -179,7 +185,7 @@ Altium Designer 26 by one more key; the only other differences are the missing l
    `MIDLAYER30` (mid layers its stack does not have, at a value other than the global one). A missing triple takes the
    rule's global values. `RoutingLayers` always writes all 32 keys `TOP LAYER_V5`, `MID LAYER 1_V5` …
    `MID LAYER 30_V5`, `BOTTOM LAYER_V5`. Rigid-flex boards add triples with a substack GUID (`TOPLAYER_{…}_MINWIDTH`,
-   PCBDOC §6.6.4).
+   `PCBDOC-FORMAT.md` §6.6.4).
 
    A `Width` rule with the full 32-layer key set (`MIDLAYER1` … `MIDLAYER30`), imported into a board with fewer
    layers, is stored with all its keys, and exported again with them: the keys are matched by name and nothing is
@@ -203,15 +209,19 @@ Altium Designer 26 by one more key; the only other differences are the missing l
 * **Rules without an editor page are not exported**: a rule of kind 59 `SilkToBoardRegionClearance` (only the common
   keys) is not in the dialog's tree and not in the file.
 * **Order.** Altium Designer 26 writes the rules in the order of the rule editor's tree: by category (Electrical,
-  Routing, Mask, Plane, Testpoint, Manufacturing, Placement, …), within a category by kind in the tree's order, within a
-  kind by `PRIORITY` ascending (the kind sequence is in A.1). Earlier versions sort by `TRuleKind` number (PCBDOC
-  §6.6.4 / A.10) ascending, then `PRIORITY`. `PRIORITY` values are contiguous per kind, starting at 1. Readers MUST NOT
-  rely on the order; they MUST use `PRIORITY` for precedence (as for `Rules6`, PCBDOC §6.6.1). Writers MAY use either
+  Routing, SMT, Mask, Plane, Testpoint, Manufacturing, High Speed, Placement, …), within a category by kind in the tree's order, within a
+  kind by `PRIORITY` ascending (the kind sequence is in A.1). Earlier versions sort by `TRuleKind` number (`PCBDOC-FORMAT.md`
+  §6.6.4, Appendix A.10) ascending, then `PRIORITY`. `PRIORITY` values are contiguous per kind, starting at 1. Readers MUST NOT
+  rely on the order; they MUST use `PRIORITY` for precedence (as for `Rules6`, `PCBDOC-FORMAT.md` §6.6.1). Writers MAY use either
   order; Altium Designer imports both.
-* **Kinds**: the kinds 0–64 of PCBDOC §6.6.4 (list in A.1). Kinds 65 and 66 do not exist in that numbering; whether
-  `.RUL` carries the kinds 67–69 of `NewRules6` (PCBDOC §6.6.8) is not specified (§12).
+* **Kinds**: the kinds of `PCBDOC-FORMAT.md` §6.6.4 (0–66) and the kinds 67 `RoutingNeckDown` and 68 `WireBonding`
+  of `NewRules6` (`PCBDOC-FORMAT.md` §6.6.8); A.1 lists those found in rule files. A rule file has one line format for all
+  kinds: rules of kinds 65–68 are written as lines of §3, with their own keys, among the other rules in rule-tree order,
+  and are imported back unchanged. Where a rule is stored in the document (`Rules6` or `NewRules6`) is not visible in the
+  file. Kind 69 `ZAxisClearance` has no entry in the Altium Designer 26 rule editor or in the *Select Design Rules*
+  tree, so that version does not write it (§12).
 * **Rooms are rules**: `RoomDefinition` (kind 22) rules are exported with the others, with their vertex list
-  (`KIND<i>`, `VX<i>`, `VY<i>`, `CX<i>`, `CY<i>`, `SA<i>`, `EA<i>`, `R<i>`) exactly as in PCBDOC §6.6.6.
+  (`KIND<i>`, `VX<i>`, `VY<i>`, `CX<i>`, `CY<i>`, `SA<i>`, `EA<i>`, `R<i>`) exactly as in `PCBDOC-FORMAT.md` §6.6.6.
 * **No names or counts for the file as a whole.** The number of rules is the number of lines.
 * **Rule sets.** Altium Designer 26 has *rule sets* (an open-beta feature: rules grouped into named sets, imported
   **to** a chosen set or according to the rule-set information in the file, §11). It writes the set of each rule in
@@ -219,18 +229,18 @@ Altium Designer 26 by one more key; the only other differences are the missing l
 
 ## 6. Per-kind content
 
-Every kind has the keys of PCBDOC §6.6.4/§6.6.5; this section lists the values of the common keys in rule files.
+Every kind has the keys of `PCBDOC-FORMAT.md` §6.6.4/§6.6.5; this section lists the values of the common keys in rule files.
 
 | Key | Values |
 |---|---|
 | `NETSCOPE` | `AnyNet`, `DifferentNets`, `DifferentPairs` |
 | `LAYERKIND` | `SameLayer` |
 | `SELECTION`, `LOCKED`, `POLYGONOUTLINE`, `UNIONINDEX` | `FALSE`, `FALSE`, `FALSE`, `0` |
-| `USERROUTED`, `KEEPOUT` | `TRUE`, `FALSE`; `KEEPOUT` is present in every line, as written by Altium Designer 26 on re-save (PCBDOC §6.6.1) |
+| `USERROUTED`, `KEEPOUT` | `TRUE`, `FALSE`; `KEEPOUT` is present in every line, as written by Altium Designer 26 on re-save (`PCBDOC-FORMAT.md` §6.6.1) |
 | `DEFINEDBYLOGICALDOCUMENT` | `FALSE` or `TRUE` |
 | `COMMENT` | one space when empty; default rules carry default comments such as `Fanout_BGA (Default Rule)` |
 | `UNIQUEID` | 8 upper-case letters |
-| `ISADVANCED` | not present (a rule made in the Constraint Manager, PCBDOC §6.6.1, is not exported) |
+| `ISADVANCED` | not present (a rule made in the Constraint Manager, `PCBDOC-FORMAT.md` §6.6.1, is not exported) |
 
 ## 7. Legacy dialect (`route.rul`)
 
@@ -257,7 +267,7 @@ RuleKind=RoutingTopology|All=TRUE|ValueCount=1|ValueName0=Topology|Value0=Shorte
 
 * The ODB++ output writes a `.RUL` file named after the design into its `user` folder; its format is not described here.
 * The rules of a PCB are stored in the `.PcbDoc` (`Rules6`, `NewRules6`) and in the ASCII `.PcbDoc` (`RECORD=Rule`,
-  PCBDOC §2.7).
+  `PCBDOC-FORMAT.md` §2.7).
 * The Constraint Manager's *Export To File* and its rule templates (`ConstraintsManager:SaveTemplateToFile`) also use
   `*.rul` files. Whether they are identical to the files of this specification is not specified (§12).
 
@@ -265,7 +275,7 @@ RuleKind=RoutingTopology|All=TRUE|ValueCount=1|ValueName0=Topology|Value0=Shorte
 
 1. Write one line per rule, grouped by kind and by `PRIORITY` within a kind (rule-tree or `TRuleKind` order, §5),
    CRLF line breaks.
-2. Write each rule with the keys of `Rules6` in the order of PCBDOC §6.6.1/§6.6.4. Never a leading `|` (Altium Designer
+2. Write each rule with the keys of `Rules6` in the order of `PCBDOC-FORMAT.md` §6.6.1/§6.6.4. Never a leading `|` (Altium Designer
    skips such a line, §3); no old-form keys; no `UNICODE` keys (Altium Designer writes none, §2).
 3. End the last field of every line with 0xB6 before the line break.
 4. Write every empty value as one space (`COMMENT= `).
@@ -283,7 +293,7 @@ RuleKind=RoutingTopology|All=TRUE|ValueCount=1|ValueName0=Topology|Value0=Shorte
 2. Remove one trailing 0xB6 from each line; ignore a leading `|`.
 3. Split the line at `|`, each field at its first `=`; keep the order and duplicates.
 4. Detect the dialect of §7 by the first key (`RuleKind` against `SELECTION`).
-5. Use `RULEKIND` as the kind (there is no kind word); map the renamed kinds of PCBDOC §6.6.2.
+5. Use `RULEKIND` as the kind (there is no kind word); map the renamed kinds of `PCBDOC-FORMAT.md` §6.6.2.
 6. Treat unknown keys and kinds as data; keep them for a round trip.
 7. Sort by kind and `PRIORITY` yourself; never rely on the record order.
 8. Treat a value of exactly one space as empty (§3).
@@ -308,10 +318,12 @@ RuleKind=RoutingTopology|All=TRUE|ValueCount=1|ValueName0=Topology|Value0=Shorte
   priorities are then renumbered 1…n. Example: existing rules `Clearance_A` 1 and `Clearance_B` 2, then rules of
   priority 1 imported: the nine priority-1 rules, imported and existing, take priorities 1–9 in a mixed order (the
   existing one becomes 5), and `Clearance_B` becomes 10. A writer that needs a definite order MUST give distinct priorities.
-* **Add to existing rules, names**: an imported rule whose name already exists in the kind is renamed with the suffix
-  `_1` (`Rule` → `Rule_1`); its `UNIQUEID` is kept even though it equals the existing rule's.
+* **Add to existing rules, names**: an imported rule whose name already exists is renamed, and its `UNIQUEID` is kept
+  even though it equals the existing rule's. A name that does not end in a digit gets the suffix `_1` (`Rule` →
+  `Rule_1`). A name that ends in digits loses them and gets `_<n>`, where n counts such renames through the import in
+  file order, across kinds (`K62`, `K65`, `K67` → `K_1`, `K_2`, `K_3`).
 * **Add and replace matching rules**: rules of the same name are replaced, new names added; a rule written with
-  `LAYER=UNKNOWN` comes back with `LAYER=TOP` after the import (PCBDOC §6.6.1).
+  `LAYER=UNKNOWN` comes back with `LAYER=TOP` after the import (`PCBDOC-FORMAT.md` §6.6.1).
 * **Replace all** followed by export gives back the imported rules unchanged apart from the differences of §1.4;
   `UNIQUEID`, names, comments and values are kept.
 
@@ -330,18 +342,20 @@ Altium Designer's documentation also describes the following; it is not confirme
 
 ## 12. Unresolved aspects
 
+The following aspects are not determined by this specification.
+
 | Topic | What is undetermined | Section |
 |---|---|---|
 | Pilcrow | The purpose of the 0xB6 byte. | §3 |
 | One-space values | How a one-space value of a key other than `COMMENT` (e.g. `OBJECTCLEARANCES= `) is imported. | §3 |
 | Double-byte systems | The encoding of names, comments and scope expressions in a file exported on a DBCS system. | §2 |
 | Absent layer positions | Whether DRC, or a layer added later, uses per-layer values of positions the stack lacks. | §4 |
-| Kinds 67–69 | Whether the kinds of `NewRules6` are exported, and where. | §5 |
+| Kind 69 | Whether any version exports or imports rules of kind 69 `ZAxisClearance`, and with which keys. | §5 |
 | Rule sets | Files of a document with several rule sets; the *Import to* selector. | §4, §5, §11.2 |
 | Duplicate `UNIQUEID` | Whether two rules sharing a `UNIQUEID` after an import have any later effect (DRC, Constraint Manager). | §4 |
 | Priority ties | The order Altium Designer gives to imported and existing rules of equal priority. | §11.1 |
 | Constraint Manager files | Whether the Constraint Manager's exported files and templates are identical to the files of this specification. | §8 |
-| Kind order | The position in the rule-tree order of kinds not listed in A.1. | A.1 |
+| Kind order | The position in the rule-tree order of kinds not listed in A.1. | Appendix A.1 |
 
 ---
 
@@ -349,23 +363,25 @@ Altium Designer's documentation also describes the following; it is not confirme
 
 ### A.1 Rule kinds
 
-Rule kinds that occur in rule files, with the kind numbers of PCBDOC §6.6.4: 0 `Clearance`, 2 `Width`,
+Rule kinds that occur in rule files, with the kind numbers of `PCBDOC-FORMAT.md` §6.6.4: 0 `Clearance`, 2 `Width`,
 4 `MatchedLengths`, 6 `PlaneConnect`, 7 `RoutingTopology`, 8 `RoutingPriority`, 9 `RoutingLayers`, 10 `RoutingCorners`,
 11 `RoutingVias`, 12 `PlaneClearance`, 13 `SolderMaskExpansion`, 14 `PasteMaskExpansion`, 15 `ShortCircuit`,
 16 `UnRoutedNet`, 19 `MinimumAnnularRing`, 20 `PolygonConnect`, 22 `RoomDefinition`, 24 `ComponentClearance`,
 41 `SupplyNets`, 42 `HoleSize`, 43 `FabricationTestpoint`, 44 `FabricationTestPointUsage`, 48 `LayerPairs`,
 49 `FanoutControl`, 50 `Height`, 51 `DiffPairsRouting`, 52 `HoleToHoleClearance`, 53 `MinimumSolderMaskSliver`,
 54 `SilkToSolderMaskClearance`, 55 `SilkToSilkClearance`, 56 `NetAntennae`, 57 `AssemblyTestpoint`,
-58 `AssemblyTestPointUsage`, 62 `UnpouredPolygon`, 63 `BoardOutlineClearance`. The renamed kinds of PCBDOC §6.6.2 appear
+58 `AssemblyTestPointUsage`, 60 `SMDEntry`, 62 `UnpouredPolygon`, 63 `BoardOutlineClearance`, 64 `BackDrilling`,
+65 `Creepage`, 66 `ReturnPath`, 67 `RoutingNeckDown`, 68 `WireBonding`. The renamed kinds of `PCBDOC-FORMAT.md` §6.6.2 appear
 under their current names (`FabricationTestpoint`, `SilkToSolderMaskClearance`).
 
 Kind order written by Altium Designer 26 (rule-tree order; kinds absent from the document are skipped): `Clearance`,
-`ShortCircuit`, `UnRoutedNet`, `UnpouredPolygon`, `Width`, `RoutingTopology`, `RoutingPriority`, `RoutingLayers`,
-`RoutingCorners`, `RoutingVias`, `FanoutControl`, `DiffPairsRouting`, `SolderMaskExpansion`, `PasteMaskExpansion`,
+`ShortCircuit`, `UnRoutedNet`, `UnpouredPolygon`, `Creepage`, `Width`, `RoutingNeckDown`, `RoutingTopology`,
+`RoutingPriority`, `RoutingLayers`, `RoutingCorners`, `RoutingVias`, `FanoutControl`, `WireBonding`,
+`DiffPairsRouting`, `SMDEntry`, `SolderMaskExpansion`, `PasteMaskExpansion`,
 `PlaneConnect`, `PlaneClearance`, `PolygonConnect`, `FabricationTestpoint`, `FabricationTestPointUsage`,
 `AssemblyTestpoint`, `AssemblyTestPointUsage`, `MinimumAnnularRing`, `HoleSize`, `LayerPairs`, `HoleToHoleClearance`,
 `MinimumSolderMaskSliver`, `SilkToSolderMaskClearance`, `SilkToSilkClearance`, `NetAntennae`,
-`BoardOutlineClearance`, `ComponentClearance`, `Height`. The position of other kinds (e.g. `RoomDefinition`,
+`BoardOutlineClearance`, `BackDrilling`, `ReturnPath`, `ComponentClearance`, `Height`. The position of other kinds (e.g. `RoomDefinition`,
 `SupplyNets`, `MatchedLengths`) is not specified.
 
 ### A.2 Byte layout of the line end
@@ -380,9 +396,9 @@ Kind order written by Altium Designer 26 (rule-tree order; kinds absent from the
 
 * **Rule set**: a named group of rules (Altium Designer 26, open beta); the *Default Rule Set* holds the rules of a
   document without sets.
-* **Rule kind**: the type of a rule (`TRuleKind`, PCBDOC A.10), named by `RULEKIND`.
+* **Rule kind**: the type of a rule (`TRuleKind`, `PCBDOC-FORMAT.md` Appendix A.10), named by `RULEKIND`.
 * **Pilcrow**: the character ¶, byte 0xB6 in Windows-1252.
-* **Rules6**: the rule storage of a `.PcbDoc` (PCBDOC §6.6).
+* **Rules6**: the rule storage of a `.PcbDoc` (`PCBDOC-FORMAT.md` §6.6).
 
 ## Licence
 

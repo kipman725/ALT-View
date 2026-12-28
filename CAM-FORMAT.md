@@ -1,14 +1,13 @@
 # Altium Designer `.Cam` (CAMtastic document) File Format Specification (unofficial)
 
-Version 0.6 (draft)
+Version 0.7 (draft)
 
 **Origin of the information.** This specification is based on publicly available information and on analysis of CAM
 files saved by Altium Designer. No Altium program code was decompiled or examined.
 
-**Status.** Unofficial, incomplete draft. Not produced, endorsed or reviewed by Altium. Altium and Altium Designer are
-trademarks of Altium LLC and its affiliates, used here only to identify the file format. Provided as is, without
-warranty: it may be incomplete or wrong, and later versions of Altium Designer may change the format. The file is a
-binary format with no published description; read §12 before relying on anything here.
+**Status.** Unofficial draft. Not produced, endorsed or reviewed by Altium. Altium, Altium Designer, CircuitMaker and
+Protel are trademarks of Altium LLC and its affiliates, used here only to identify the file format. Provided as is,
+without warranty: it may be incomplete or wrong, and later versions of Altium Designer may change the format.
 
 **Licence.** MIT License, Copyright (c) 2026 the CAM-FORMAT contributors; full text in the Licence section at the end.
 
@@ -40,7 +39,8 @@ manufacturing data of a board as imported from Gerber, ODB++, NC drill and IPC-D
 editor. It describes the file's byte layout as far as it is established, and the document model (layers, apertures,
 objects, steps) it stores. Its purpose is interoperability: to let independent software recognise a `.Cam` file, list its
 layers and their source files, and read its geometry. It does not describe the CAM Editor program, and it is **not yet**
-sufficient to write a `.Cam` file that Altium Designer opens (§10).
+sufficient to write a `.Cam` file that Altium Designer opens (§10). The file is a binary format with no published
+description, and this specification is incomplete: read §12 before relying on anything here.
 
 The Gerber, Excellon and IPC-D-356 files that a `.Cam` is built from are public standards and are not described here.
 
@@ -67,12 +67,18 @@ here (§12).
 
 ### 1.2 Conventions
 
-**Requirement keywords.** MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT and MAY are used as in RFC 2119.
+**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RECOMMENDED,
+MAY and OPTIONAL are to be interpreted as described in RFC 2119.
+
+**Informative notes.** Paragraphs and table cells beginning "NOTE:" are informative, as is any statement qualified by
+"probably"; they describe a probable interpretation that is not part of the specification.
+
+**Normative references.** RFC 2119; IEEE 754 binary64; Gerber format (RS-274X), including aperture macros; Excellon NC
+drill format; Windows code pages.
+
+**Citations.** Other specifications of this set are cited by file name, e.g. `` `SCHDOC-FORMAT.md` §6.1 ``.
 
 **Offsets.** `+n` is a byte offset inside a record, `0xNNNN` an absolute file offset.
-
-**Normative references.** IEEE 754 binary64; Gerber format (RS-274X), including aperture macros; Excellon NC drill
-format; Windows code pages.
 
 ### 1.3 Conformance
 
@@ -102,9 +108,10 @@ trailer of §8.6.
 | `pstr` | one length byte `n` (0-255) followed by `n` single-byte characters, no terminator. Non-ASCII characters are single bytes of the writer's ANSI code page (§5.2); the encoding on double-byte (DBCS) systems is not specified (§12). |
 | `bbox` | four `i32`: left, bottom, right, top, in **mils** (1/1000 inch) |
 | `time32` | `u32` Unix time in seconds (UTC), followed by a `u32` zero |
-| `rgb` | 4 bytes: red, green, blue, 0 (a Windows `COLORREF`). Example: `ff 00 00 00` red for top copper, `00 00 ff 00` blue for bottom copper, `ff ff 00 00` yellow for the top overlay, `ff 00 ff 00` magenta for a drill layer. |
+| `rgb` | 4 bytes: red, green, blue, 0 (a Windows COLORREF (`0x00BBGGRR`, low byte red), stored little-endian). Example: `ff 00 00 00` red for top copper, `00 00 ff 00` blue for bottom copper, `ff ff 00 00` yellow for the top overlay, `ff 00 ff 00` magenta for a drill layer. |
 
-**Units.** Object coordinates are `f64` in units of **1/1000 mil** (25.4 nm): 10 mm is stored as 393 700.787.
+**Units.** Object coordinates are `f64` in units of **1/1000 mil** (25.4 nm): 10 mm is stored as 393 700.787. This is
+not the internal unit of a PCB document (1/10 000 mil, `PCBDOC-FORMAT.md` §4.2): one CAM unit is 10 PCB internal units.
 Bounding boxes (`bbox`) are integer **mils**, rounded outwards, and include the aperture width (a 60 x 30 mm outline
 drawn with a 0.1 mm aperture has the box -2, -2, 2364, 1183). Aperture and drill sizes are `f64` in units of **0.1 mil**
 (2.54 µm): 0.8 mm is stored as 314.96.
@@ -178,7 +185,7 @@ The records follow the table header directly. Sizes vary with the two strings.
 
 | Field | Type | Meaning |
 |---|---|---|
-| number | `u16` | layer number 1, 2, ... in file order. Gerber files imported together are numbered in alphabetical order of their names (`<name>.gbl` 1, `<name>.gko` 2, `<name>.gtl` 3, `<name>.gto` 4); later imports are appended (a drill file imported next becomes layer 5). |
+| number | `u16` | layer number 1, 2, ... in file order. Gerber files imported together are numbered in alphabetical order of their names (`<name>.gbl` 1, `<name>.gko` 2, `<name>.gtl` 3, `<name>.gto` 4); later imports are appended (a drill file imported next becomes layer 5). These numbers are the document's own; they are not the layer numbers of a PCB document (`PCBDOC-FORMAT.md` §5.7). |
 | name | `pstr` | layer name: the imported file name in lower case, e.g. `<name>.gtl`. Non-ASCII characters are stored as single bytes of the ANSI code page (on a Windows-1252 system `é` = `E9`, in the name and in the source path) |
 | visibility | 8 bytes | zero, except byte **+4 = 1 when the layer is switched *Off*** in the *Layers Table* |
 | colour | `rgb` | the layer's **Draw** colour in the editor (e.g. top copper red, bottom copper blue, top overlay yellow, keep-out `68 18 4D`, drill magenta) |
@@ -394,7 +401,7 @@ After the list:
 | Type | Meaning |
 |---|---|
 | 9 bytes | zero |
-| `pstr` | a path of a source `.PcbDoc`, or empty; where the path comes from is not specified |
+| `pstr` | a path of a source `.PcbDoc` (format: `PCBDOC-FORMAT.md`), or empty; where the path comes from is not specified |
 | 8 bytes | zero |
 | 48 bytes | `01 00 00 00 00 00 00 00 02` followed by `00 00 00 00 00 00 00 00 02` three times and `00 00 00 00 03 00 00 00 00 00 00 00` (hex), identical in all known files; meaning not specified |
 
@@ -456,6 +463,8 @@ document, or the process `CAMTASTIC:FileImportDirectory`), then save.
 
 ## 12. Unresolved aspects
 
+The following aspects are not determined by this specification.
+
 | Topic | What is undetermined | Section |
 |---|---|---|
 | "2000 DE" export | The layout after the bitmap. | §1.1 |
@@ -464,7 +473,7 @@ document, or the process `CAMTASTIC:FileImportDirectory`), then save.
 | Draw sub-code | The sub-code of draws with non-round apertures or apertures of 256 mils or more. | §7.2 |
 | Text record | The meaning of the fields of the text definition string; the meaning of class 11. | §7.4 |
 | Steps and other data | The layout of several steps and panels, netlist (IPC-D-356) layers and ODB++ imports. | §8.3, §9 |
-| Layer types | The values for composite, plane, temporary and mill/rout layers. | A.1 |
+| Layer types | The values for composite, plane, temporary and mill/rout layers. | Appendix A.1 |
 | Compression | Whether the file ever contains compressed or encrypted data. | §2 |
 | Code page | The encoding of non-ASCII layer names and paths on double-byte (DBCS) systems. | §2, §5.2 |
 | Foreign files | Whether Altium Designer opens a file written by another program, and which fields it checks. | §10 |

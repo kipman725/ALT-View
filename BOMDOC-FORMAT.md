@@ -1,13 +1,13 @@
 # Altium Designer `.BomDoc` (ActiveBOM) File Format Specification (unofficial)
 
-Version 0.7 (draft)
+Version 0.8 (draft)
 
 **Origin of the information.** This specification is based on publicly available information and on analysis of
 BOM document files saved by Altium Designer. No Altium program code was decompiled or examined.
 
-**Status.** Unofficial draft. Not produced, endorsed or reviewed by Altium. Altium and Altium Designer are trademarks
-of Altium LLC and its affiliates, used here only to identify the file format. Provided as is, without warranty: it may
-be incomplete or wrong, and later versions of Altium Designer may change the format.
+**Status.** Unofficial draft. Not produced, endorsed or reviewed by Altium. Altium, Altium Designer, CircuitMaker and
+Protel are trademarks of Altium LLC and its affiliates, used here only to identify the file format. Provided as is,
+without warranty: it may be incomplete or wrong, and later versions of Altium Designer may change the format.
 
 **Licence.** MIT License, Copyright (c) 2026 the BOMDOC-FORMAT contributors; full text in the Licence section at the end.
 
@@ -51,7 +51,8 @@ project's schematic every time the document is opened (§5.2, §9.2). A BomDoc t
 no quantities (§5.2).
 
 The project file that lists a BomDoc is specified in `PRJPCB-FORMAT.md`; the schematic sheets whose components the BOM
-lists in `SCHDOC-FORMAT.md`.
+lists in `SCHDOC-FORMAT.md`; the BOM outputs of output jobs, which use the BomDoc's settings, in `OUTJOB-FORMAT.md`
+§7.3.3.
 
 ### 1.1 Overview
 
@@ -75,12 +76,17 @@ Layout of a file (§5.1): one `BOM` header record, the option records, one `Cata
 
 ### 1.2 Conventions
 
-**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT and MAY are to be interpreted as
-described in RFC 2119.
+**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RECOMMENDED,
+MAY and OPTIONAL are to be interpreted as described in RFC 2119.
 
-**Informative content.** Paragraphs that start with "NOTE:" and statements introduced by "probably" are informative:
-they describe a likely meaning that is not established. Descriptions of user-interface options that correspond to a
-key are informative.
+**Informative notes.** Paragraphs and table cells beginning "NOTE:" are informative, as is any statement qualified
+by "probably"; they describe a probable interpretation that is not part of the specification. Descriptions of
+user-interface options that correspond to a key are informative.
+
+**Normative references.** RFC 2119; `PRJPCB-FORMAT.md` (the project that lists the document); `SCHDOC-FORMAT.md` (the
+components and parameters the BOM is built from).
+
+**Citations.** Other specifications of this set are cited by file name, e.g. `SCHDOC-FORMAT.md` §6.1.
 
 **Notation.** `<n>` in a key name stands for a decimal number (`ITEM<n>`, `P<n>`, `Q<n>`, `L<n>`). A *key family* is a
 set of keys that differ only in such a number. Hexadecimal digits are upper case.
@@ -150,12 +156,15 @@ MAY therefore create a BomDoc as an empty file listed in the project.
   So Altium Designer 26 shows the non-ASCII text of a UTF-8 file without BOM as mis-decoded characters, although a
   re-save keeps the bytes.
 
-A reader MUST decode a file that starts with `EF BB BF` as UTF-8. A file without BOM SHOULD be decoded as UTF-8 when it
-is valid UTF-8 and otherwise as the ANSI code page (cp1252 by default); the byte `A6` alone then means `¦`. This
-differs from Altium Designer 26, which reads every BOM-less file in the ANSI code page, but it shows UTF-8 files as
-their writers meant them. A writer SHOULD write plain ASCII where it can. For other characters: a writer that must match
-Altium Designer 26 byte for byte writes cp1252 without BOM; one that must not lose characters writes UTF-8 **with** the
-BOM `EF BB BF`, which Altium Designer 26 reads correctly; UTF-8 without BOM is read by Altium Designer 26 as cp1252.
+A reader MUST decode a file that starts with `EF BB BF` as UTF-8. A file without BOM SHOULD be decoded as
+`PRJPCB-FORMAT.md` §2.2 specifies: as UTF-8 when it is valid UTF-8 and otherwise as the ANSI code page (cp1252 by
+default); the byte `A6` alone then means `¦`. This differs from Altium Designer 26, which reads every BOM-less file in
+the ANSI code page, but it shows UTF-8 files as their writers meant them.
+
+A writer SHOULD write plain ASCII where it can. Text with other characters MUST be written in one of two forms: the
+ANSI code page without BOM (cp1252; what Altium Designer 26 writes, byte for byte, losing characters outside the code
+page), or UTF-8 **with** the BOM `EF BB BF`, which Altium Designer 26 reads correctly. A writer MUST NOT write non-ASCII
+text as UTF-8 without BOM, which Altium Designer 26 reads as cp1252.
 
 ### 2.3 Line ends
 
@@ -190,8 +199,9 @@ file    = record *( eol record ) eol
 * In lists a `|` is replaced by `¦` (§4.4). **Altium Designer does not escape a `|` in free text**: a component
   description `A|B "C" ~D` is written as `DESCRIPTION=A|B "C" ~D` in `CatalogItem` and inside
   `SELECTEDPARAMETERSHASH` / `COMPONENTPARAMETERS`, so the record then holds a field `B "C" ~D` without `=`. (A
-  schematic sheet stores the `|` of a description as `¦`; the BomDoc gets it back as `|`, and a real `¦` in a
-  description is written as `|` too.) A reader SHOULD therefore append a field without `=` to the value of the field
+  schematic sheet stores the `|` of a description as the byte `0x8E` in the ANSI value and as `¦` only in the value's
+  `%UTF8%` twin, `SCHDOC-FORMAT.md` §4.7; the BomDoc gets it back as `|`, and a real `¦` in a description is written
+  as `|` too.) A reader SHOULD therefore append a field without `=` to the value of the field
   before it, with a `|` between.
 * There is no escaping of `=` or of the `\` character; backslashes are ordinary characters (library paths).
 
@@ -787,8 +797,10 @@ are added is not specified (§12).
 The project lists the document in a `[Document<n>]` section with `DocumentPath=<name>.BomDoc` (`PRJPCB-FORMAT.md`
 §6.3). The Projects panel puts it in the *Source Documents* folder; its document kind is `BOM` (§2.1). A project may
 also carry a *virtual* ActiveBOM document `ActiveBOM.VirtualBOM` which is not a file (`PRJPCB-FORMAT.md` §1.4; `[Design]
-IsVirtualBomDocumentRemoved`). When the project has a BomDoc, the BOM output generators (`BOM_PartType`,
-`BOM_ReportManufacturing`, … in the project's `[OutputGroup]`) apply the layout settings defined in it.
+IsVirtualBomDocumentRemoved`). When the project has a BomDoc, the BOM output generators (`BOM_PartType` in an output
+job, `OUTJOB-FORMAT.md` §7.3.3; `BOM_PartType`, `BOM_ReportManufacturing`, … in the project's `[OutputGroup<n>]`,
+`PRJPCB-FORMAT.md` §6.9) apply the layout settings defined in it. An output job names this document with the token
+`[ActiveBOM Document]` (`OUTJOB-FORMAT.md` §8.2).
 
 NOTE: A project lists at most one BomDoc.
 
@@ -826,8 +838,9 @@ project (§2.1) and a file it wrote itself, edited as in §5.4.
 ### 10.2 Rules
 
 1. A writer MUST write the records in the order of §5.1 and the keys in the order of §6.
-2. A writer MUST write no BOM, ASCII where possible (§2.2 for the choice between UTF-8 and the ANSI code page), and one
-   line end (`CRLF` recommended) after every record, including the last.
+2. A writer SHOULD write ASCII where possible; other text MUST be in the ANSI code page without BOM or in UTF-8 with
+   the BOM, never UTF-8 without BOM (§2.2). It MUST write one line end (`CRLF` recommended) after every record,
+   including the last.
 3. A writer MUST NOT put `|` in a value (Altium Designer does in free text, §3.1; replace it with `¦`), and SHOULD
    replace line ends in values only if the consumer needs it (§2.4).
 4. A writer MUST write the `CatalogItem` of a component with the `UNIQUEID` and `SELECTEDPARAMETERSHASH` that Altium
@@ -839,7 +852,7 @@ project (§2.1) and a file it wrote itself, edited as in §5.4.
 ## 11. Reader checklist
 
 1. With a BOM (`EF BB BF`) read UTF-8 and strip the BOM; without one, read UTF-8 when valid, otherwise the ANSI code page
-   (cp1252) (§2.2); accept `LF` and `CRLF`.
+   (cp1252) (§2.2, `PRJPCB-FORMAT.md` §2.2); accept `LF` and `CRLF`.
 2. Split records at a line end followed by `|RECORD=` (§3.1); never at every line end (§2.4).
 3. Split fields at `|`; each field at the first `=`; join a field without `=` to the value before it (§3.1).
 4. Treat the record sequence as a list: attach `ManufacturerLink`, `PartChoice` and `Solution` to the preceding
@@ -854,21 +867,23 @@ project (§2.1) and a file it wrote itself, edited as in §5.4.
 
 ## 12. Unresolved aspects
 
-| # | Topic | Undetermined | Section |
-|---|---|---|---|
-| 1 | Variant columns | How the `Quantity@<variant>` and `Price@<variant>` columns are added to a document. | §9.3 |
-| 2 | Minimum file | Whether Altium Designer accepts the minimal file of §10.1 as it is. | §10.1 |
-| 3 | Item kinds | How custom rows, custom items, managed components added by hand, and alternative items / alternative groups are stored (`ITEMTYPE` values, extra records). | §8.6, §9.2 |
-| 4 | BOM Sets | How a BOM Set (a named column configuration of the *Properties* panel) is stored; no known record type holds a list of names. | – |
-| 5 | `GROUPORDER` | The meaning of a non-empty value such as `Comment=True`. | §6.3 |
-| 6 | Export options | The values and meaning of `BATCHMODE`, `FORCEFIT`, `SUPPLIERAUTOQTY` and the other export options in a BomDoc. | §6.2 |
-| 7 | `FILTER` | The encoding of a non-empty filter (`TFilterWrapper` stream with criteria). | §6.7 |
-| 8 | Item hash | Whether Altium Designer requires a stored `SELECTEDPARAMETERSHASH` to match (it re-derives the items on every change). | §6.15 |
-| 9 | `STATUS`, `CheckOptions` | `STATUS` values other than those of Appendix A.4, and `CHECKLEVELS` entries other than `Component_has_been_deleted`. | §6.11, §6.16 |
-| 10 | Reconciliation | How a BomDoc that does not match the compiled project (components added or removed since) is reconciled on opening. | §5.2 |
-| 11 | `PERUNITACTUALPRICE` | How the value is computed. | §6.1 |
-| 12 | Old-format values | The decoding of the numeric values of `COMPONENTPARAMETERS` in `VERSION=1.00` files. | §6.15 |
-| 13 | `PartChoiceGroups` | The meaning of `GROUPBYFIELDCOUNT` and `GROUPSORTORDER`. | §6.17 |
+The following aspects are not determined by this specification.
+
+| Topic | What is undetermined | Section |
+|---|---|---|
+| Variant columns | How the `Quantity@<variant>` and `Price@<variant>` columns are added to a document. | §9.3 |
+| Minimum file | Whether Altium Designer accepts the minimal file of §10.1 as it is. | §10.1 |
+| Item kinds | How custom rows, custom items, managed components added by hand, and alternative items / alternative groups are stored (`ITEMTYPE` values, extra records). | §8.6, §9.2 |
+| BOM Sets | How a BOM Set (a named column configuration of the *Properties* panel) is stored; no known record type holds a list of names. | – |
+| `GROUPORDER` | The meaning of a non-empty value such as `Comment=True`. | §6.3 |
+| Export options | The values and meaning of `BATCHMODE`, `FORCEFIT`, `SUPPLIERAUTOQTY` and the other export options in a BomDoc. | §6.2 |
+| `FILTER` | The encoding of a non-empty filter (`TFilterWrapper` stream with criteria). | §6.7 |
+| Item hash | Whether Altium Designer requires a stored `SELECTEDPARAMETERSHASH` to match (it re-derives the items on every change). | §6.15 |
+| `STATUS`, `CheckOptions` | `STATUS` values other than those of Appendix A.4, and `CHECKLEVELS` entries other than `Component_has_been_deleted`. | §6.11, §6.16 |
+| Reconciliation | How a BomDoc that does not match the compiled project (components added or removed since) is reconciled on opening. | §5.2 |
+| `PERUNITACTUALPRICE` | How the value is computed. | §6.1 |
+| Old-format values | The decoding of the numeric values of `COMPONENTPARAMETERS` in `VERSION=1.00` files. | §6.15 |
+| `PartChoiceGroups` | The meaning of `GROUPBYFIELDCOUNT` and `GROUPSORTORDER`. | §6.17 |
 
 ---
 

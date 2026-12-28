@@ -1,13 +1,13 @@
 # Altium Designer `.Stackup` Layer Stack File Format Specification (unofficial)
 
-Version 0.7 (draft)
+Version 0.8 (draft)
 
 **Origin of the information.** This specification is based on publicly available information and on analysis of layer
 stack files saved by Altium Designer. No Altium program code was decompiled or examined.
 
-**Status.** Unofficial draft. Not produced, endorsed or reviewed by Altium. Altium and Altium Designer are trademarks
-of Altium LLC and its affiliates, used here only to identify the file format. Provided as is, without warranty: it may
-be incomplete or wrong, and later versions of Altium Designer may change the format.
+**Status.** Unofficial draft. Not produced, endorsed or reviewed by Altium. Altium, Altium Designer, CircuitMaker and
+Protel are trademarks of Altium LLC and its affiliates, used here only to identify the file format. Provided as is,
+without warranty: it may be incomplete or wrong, and later versions of Altium Designer may change the format.
 
 **Licence.** MIT License, Copyright (c) 2026 the STACKUP-FORMAT contributors; full text in the Licence section at the end.
 
@@ -77,8 +77,17 @@ Management » Templates*.
 
 ### 1.2 Conventions
 
-**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT and MAY are to be interpreted as
-described in RFC 2119.
+**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RECOMMENDED,
+MAY and OPTIONAL are to be interpreted as described in RFC 2119.
+
+**Informative notes.** Paragraphs and table cells beginning "NOTE:" are informative, as is any statement qualified by
+"probably"; they describe a probable interpretation that is not part of the specification.
+
+**Normative references.** RFC 2119; Extensible Markup Language (XML) 1.0; RFC 3629 (UTF-8); RFC 1950 (ZLIB compressed
+data format); RFC 4648 (Base64 encoding); ISO 8601 (representation of dates and times); `PCBDOC-FORMAT.md` (V7 layer
+ids and the PCB document's layer tables).
+
+**Citations.** Other specifications of this set are cited by file name, e.g. `` `SCHDOC-FORMAT.md` §6.1 ``.
 
 **Notation.** `<n>` in a key name stands for a decimal number written without leading zeros, starting at 0 unless
 stated otherwise (`LAYER_V8_<n>NAME`). `{G}` stands for a GUID in braces. A *key family* is a set of keys that differ
@@ -113,14 +122,6 @@ The XML document versions: `Version` 1.0.0.0 has no roughness attributes, no `Br
 the roughness attributes of `Stackup`; 2.1.0.0 adds `IsShared` and, optionally, `Branches` and `RealisticRatio`,
 `CopperResistance`, `ViaPlatingThickness`, `AmbientTemperature` and `TemperatureRise` (§7.1, §7.2). `Branches` does not
 occur in a document of `Version` 1.0.0.0 or 2.0.0.0.
-
-### 1.5 Normative references
-
-* RFC 2119, key words for use in RFCs to indicate requirement levels.
-* Extensible Markup Language (XML) 1.0.
-* RFC 3629, UTF-8.
-* RFC 1950, ZLIB compressed data format; RFC 4648, Base64 encoding.
-* ISO 8601, representation of dates and times.
 
 ---
 
@@ -218,7 +219,10 @@ A reader MUST read booleans case-insensitively (`True`, `TRUE`, `False`, `FALSE`
 * Ids are GUIDs: upper-case with braces in the text format, lower-case without braces in the XML format. A converter
   MUST change the form.
 * Layer ids (`LAYER_V8_<n>ID`) are stable identities that other keys refer to by GUID (§5.2).
-* `LAYERID` is the V7 layer id of the physical layer (`PCBDOC-FORMAT.md` §5.7.2); Appendix A.6 lists the known values.
+* `LAYERID` is the V7 layer id of the physical layer, in the numbering of `PCBDOC-FORMAT.md` §5.7.2; Appendix A.6
+  lists the known values. In the files of this document Altium Designer 26 assigns the copper ids by position (§6.6),
+  so an internal plane can carry a mid-layer (signal family) id; the layer's `TYPEID` (A.5), not the id's family,
+  tells a plane from a signal layer.
 
 ---
 
@@ -296,7 +300,7 @@ normally hold the same value. §10.3 describes what happens when they differ.
 | Key (prefix `LAYERMASTERSTACK_V8`) | Era | Values | Meaning |
 |---|---|---|---|
 | `ID`, `NAME` | S1, S2 | `{G}`, `Master layer stack` | master stack id and name |
-| `TYPE` | S2 | `0`, `1` | 0 = board stack (A.2); 1 with the *Printed Electronics* feature, the text form of `Stackup@Type="Printed"` (A.13) |
+| `TYPE` | S2 | `0`, `1` | the stackup type (A.13): 0 = standard stack; 1 with the *Printed Electronics* feature, the text form of `Stackup@Type="Printed"` |
 | `ISFLEX` | S1, S2 | `False` | |
 | `SHOWTOPDIELECTRIC`, `SHOWBOTTOMDIELECTRIC` | S1, S2 | `True`/`False` | show the top/bottom solder dielectric in the editor |
 | `STYLE` | S1, S2 | `0`, `1`, `3` | layer stack style (A.1) |
@@ -366,7 +370,9 @@ the top copper layer 16777217, the inner copper layers 16777218, 16777219, … i
 solder masks keep their fixed ids. A `TYPE=SIGNAL` layer of an S1 file therefore becomes the next mid-layer id and a
 `TYPE=DIELECTRIC` layer the next dielectric id; a layer inserted in the middle shifts the ids of the layers below it
 (e.g. `Layer 2`, 16777219 before, 16777221 after two copper layers were added above it). A V7 id is not a stable
-identity of a layer; the layer `ID` GUID is (it is kept for all existing layers when a layer is inserted).
+identity of a layer in these files; the layer `ID` GUID is (it is kept for all existing layers when a layer is
+inserted). This numbering by position belongs to the stand-alone files: in a PCB document the dielectric ids are
+identities that need not follow the layer order (`PCBDOC-FORMAT.md` §5.7.2, §6.1.6.2).
 
 S1 files list `DIEL*` keys only for solder masks and dielectrics and `COPTHICK` for copper; S2 writes a layer's
 `TYPEID` and the `$LSM$` mirror in addition. The keys `DIELTYPE`, `DIELCONST`, `DIELHEIGHT`, `DIELMATERIAL`,
@@ -524,7 +530,7 @@ A writer SHOULD write this order; a reader SHOULD NOT depend on it.
 | `IsSymmetric` | `True` | |
 | `TemplateId` | GUID | template the stack was created from |
 | `IsFlex` | `True` | flex sub-stack |
-| `Type` | `BoardRegionLayerStack` | board-region stack of a rigid-flex board (layer stack type 1, A.2) |
+| `Type` | `BoardRegionLayerStack` | board-region stack of a rigid-flex board (sub-stack type 1, A.2) |
 
 Children: `Layers`, `ViaSpans`, `DrillSpans` (each possibly empty).
 
@@ -837,19 +843,21 @@ value to both keys of a layer (§11). Which of the two keys is read first is not
 
 ## 13. Unresolved aspects
 
-| # | Topic | Undetermined | Section |
-|---|---|---|---|
-| 1 | Era S1 encoding | the encoding of non-ASCII text in era S1 files without BOM | §2.2 |
-| 2 | `.lsx` files | the content of a `.lsx` file offered by the load dialog | §2.1 |
-| 3 | Sub-stack `TYPE` | what the values 0 and 1 name, and why era S1 files write 1 | §6.4 |
-| 4 | Layer `TYPE` key | which releases wrote `TYPE=SIGNAL`/`DIELECTRIC` in place of `LAYERID` | §6.6 |
-| 5 | Material library | the material library of a user (`*.xml` saved by *Save*), and how an `EntityReference` whose entity is not in the library is resolved | §9 |
-| 6 | Workspace keys | the meaning of `LAYERMASTERSTACK_VAULT_GUID` / `REVISION_GUID` | §6.2 |
-| 7 | Printed electronics | the role of the hidden layer types `8590CC63…` and `743DE2F9…`, and which step creates the latter | A.5 |
-| 8 | Rigid-flex | the rules that relate branches, sections and section stacks | §6.11, §7.8 |
-| 9 | PCB stack data | which source governs names, materials and other properties when the XML and the V9 keys disagree; which value the PCB editor's own functions use | §8.2 |
-| 10 | `.pcbstackup` ids | how `STACKUPDOCUMENTID` of a `.pcbstackup` relates to `V9_MASTERSTACK_ID` of its PCB | §6.12 |
-| 11 | Height keys | which of `DIELHEIGHT` and `$LSM$Thickness` is read first | §10.3 |
+The following aspects are not determined by this specification.
+
+| Topic | What is undetermined | Section |
+|---|---|---|
+| Era S1 encoding | the encoding of non-ASCII text in era S1 files without BOM | §2.2 |
+| `.lsx` files | the content of a `.lsx` file offered by the load dialog | §2.1 |
+| Sub-stack `TYPE` | what the values 0 and 1 name, and why era S1 files write 1 | §6.4 |
+| Layer `TYPE` key | which releases wrote `TYPE=SIGNAL`/`DIELECTRIC` in place of `LAYERID` | §6.6 |
+| Material library | the material library of a user (`*.xml` saved by *Save*), and how an `EntityReference` whose entity is not in the library is resolved | §9 |
+| Workspace keys | the meaning of `LAYERMASTERSTACK_VAULT_GUID` / `REVISION_GUID` | §6.2 |
+| Printed electronics | the role of the hidden layer types `8590CC63…` and `743DE2F9…`, and which step creates the latter | Appendix A.5 |
+| Rigid-flex | the rules that relate branches, sections and section stacks | §6.11, §7.8 |
+| PCB stack data | which source governs names, materials and other properties when the XML and the V9 keys disagree; which value the PCB editor's own functions use | §8.2 |
+| `.pcbstackup` ids | how `STACKUPDOCUMENTID` of a `.pcbstackup` relates to `V9_MASTERSTACK_ID` of its PCB | §6.12 |
+| Height keys | which of `DIELHEIGHT` and `$LSM$Thickness` is read first | §10.3 |
 
 ---
 
@@ -864,9 +872,11 @@ value to both keys of a layer (§11). Which of the two keys is read first is not
 | 2 | build-up |
 | 3 | custom |
 
-### A.2 `…V8TYPE` (layer stack type)
+### A.2 Sub-stack type (`Stack@Type`)
 
-0 board layer stack (`LAYERMASTERSTACK_V8TYPE`), 1 board-region layer stack (`Stack@Type="BoardRegionLayerStack"` in XML).
+0 board layer stack, 1 board-region layer stack (`Stack@Type="BoardRegionLayerStack"` in XML; in a PCB document
+`V9_SUBSTACK<s>_TYPE`, `PCBDOC-FORMAT.md` §6.1.6.1, Appendix A.6). The values of the text key `LAYERSUBSTACK_V8_<s>TYPE`
+are those of §6.4. The master-stack key `LAYERMASTERSTACK_V8TYPE` is not this value but the stackup type of A.13 (§6.2).
 
 ### A.3 `DIELTYPE` (dielectric type)
 
@@ -909,7 +919,7 @@ generic dielectric ids).
 | 16973830 / 16973831 | Top / Bottom Overlay |
 | 16973832 / 16973833 | Top / Bottom Paste (S1 only) |
 | 16973834 / 16973835 | Top / Bottom Solder |
-| 17039361 … | Dielectric 1 … (0x01040001 …; numbered by position, §6.6) |
+| 17039361 … | Dielectric 1 … (0x01040001 …; numbered by position in the files of this document, §6.6; identities in a PCB document, `PCBDOC-FORMAT.md` §5.7.2) |
 
 Surface-finish layers use 16973824 (0x01030000 = "no layer") in a PCB document (`PCBDOC-FORMAT.md` §5.7.2).
 

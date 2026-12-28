@@ -1,6 +1,6 @@
 # Altium Designer `.PcbDoc` File Format Specification (unofficial)
 
-Version 0.14 (draft)
+Version 0.15 (draft)
 
 **Origin of the information.** This specification is based on publicly available information and on analysis of
 PCB files saved by Altium Designer. No Altium program code was decompiled or examined.
@@ -43,7 +43,8 @@ Altium Designer program.
 the requirements for writers and readers; §10 lists the aspects of the format that are not yet determined.
 
 The footprint library format `.PcbLib` shares most primitive layouts with `.PcbDoc` but uses a different container
-layout (one storage per footprint). It is out of scope except where noted.
+layout (one storage per footprint). It is specified in `PCBLIB-FORMAT.md`, which cites the sections of this document
+for the record layouts; it is out of scope here except where noted.
 
 ### 1.1 Overview
 
@@ -69,8 +70,13 @@ component the index of a record in `Components6/Data`, and so on (§5). Coordina
 
 ### 1.2 Conventions
 
-**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT and MAY are to be interpreted as
-described in RFC 2119.
+**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RECOMMENDED,
+MAY and OPTIONAL are to be interpreted as described in RFC 2119.
+
+**Normative references.** RFC 2119; the compound file format ([MS-CFB]); zlib (RFC 1950); Base64 (RFC 4648);
+IEEE 754; Windows ANSI code pages; `STACKUP-FORMAT.md` (the content of `V9_STACKCUSTOMDATA`, §6.1.6.1).
+
+**Citations.** Other specifications of this set are cited by file name, e.g. `` `SCHDOC-FORMAT.md` §6.1 ``.
 
 **Files saved by Altium Designer.** Statements about what a file contains refer to files saved by Altium Designer,
 not to files produced by other software or modified by other software after Altium Designer saved them (§2.10). Where
@@ -78,8 +84,8 @@ a rule lists exceptions (usually from imported designs or stale data), readers M
 SHOULD follow the rule. Statements of the form "Altium Designer 26 …" describe the load and save behaviour of that
 major release.
 
-**Informative notes.** Text introduced by "NOTE:" or qualified by "probably" is informative and not part of the
-specification. A field whose meaning is described as "not specified" MUST be preserved by readers that re-write the
+**Informative notes.** Paragraphs and table cells beginning "NOTE:" are informative, as is any statement qualified by
+"probably"; they describe a probable interpretation that is not part of the specification. A field whose meaning is described as "not specified" MUST be preserved by readers that re-write the
 file and SHOULD be written with the value given.
 
 **Numbers and units.** "iu" (internal unit) = 1/10 000 mil = 2.54 nm; 1 mil = 10 000 iu; 1 mm = 393 700.787… iu
@@ -149,7 +155,7 @@ generation is identified by a combination of markers: the form of `FileHeader` (
 | Feature | A1 | A2 | A3 | A4 | A5 | A6 |
 |---|---|---|---|---|---|---|
 | `KEEPOUT` key in the object prefix (§6.0.2) | no | no | some files | yes | yes | yes |
-| `Models` records start with `\|` | yes | yes | no | no | no | no |
+| `Models` records start with `\|` (§6.9.1) | yes | yes | only with static count ≤ 27 (Altium Designer 15 and earlier) | rarely | rarely | rarely |
 | `UniqueIDPrimitiveInformation` (pad unique ids) | no | no | yes | yes | yes | yes |
 | UNICODE twins `UNICODE__K` (§4.7) | no | no | no | no | yes | yes |
 | Truncated records on double-byte code pages (§4.9) | no | some | no | some | some | no |
@@ -184,9 +190,9 @@ Writers SHOULD emit A5 (static count 34) or A6. Readers MUST accept all eras.
 | 52 | 4 | Transaction signature | 0 |
 | 56 | 4 | Mini-stream cutoff | 4096 |
 | 60 | 4 | First mini-FAT sector | 2 |
-| 68 | 4 | First DIFAT sector | ENDOFCHAIN up to about 7.14 MB; DIFAT sectors beyond |
+| 68 | 4 | First DIFAT sector | ENDOFCHAIN up to about 6.8 MiB; DIFAT sectors beyond |
 
-* The 109 DIFAT slots of the header address 109 × 128 FAT entries × 512 B ≈ 7.14 MB; larger files use one or more
+* The 109 DIFAT slots of the header address 109 × 128 FAT entries × 512 B ≈ 6.8 MiB; larger files use one or more
   DIFAT sectors. Readers MUST follow the DIFAT chain; writers of larger files MUST write it.
 * Sector layout (writer detail, irrelevant to readers): sector 0 = FAT, 1 = directory, 2 = mini-FAT, 3 = mini stream,
   then directory, mini-stream, FAT and large-stream sectors interleave in the order the storages were written; FAT
@@ -692,7 +698,7 @@ Data    := record*        (no count, no padding, no terminator)
   record). Readers SHOULD ignore keys they do not know. Altium Designer 26 writes `|`, `=` and quotes inside
   rule names, scope expressions and comments raw, without escaping (`NAME=Regel_©|1`, `COMMENT=x|y=z 'q' "d"`), and
   its own `UNICODE__` twin of such a value stops at the first `|`. Writers SHOULD NOT put `|` in values.
-* The payload normally starts with `|`. Exceptions: `Models` records of eras A3–A6 (first key `EMBED`), some
+* The payload normally starts with `|`. Exceptions: `Models` records in the `EMBED`-first key order (§6.9.1), some
   `Polygons6`, `SharedUnion` and `Rules6` records, and the property text embedded in region-like primitives
   (§6.22). Readers MUST accept a payload without a leading `|`.
 * A record may lack its trailing NUL and end inside a field when it was written with the length bug of §4.9. The
@@ -975,7 +981,7 @@ Writers MAY zero the stale bytes of fixed fields. NOTE: Altium Designer probably
 
 ### 4.12 Colours
 
-Colours are decimal integers in Windows `COLORREF` order (`R + 256·G + 65536·B`, low byte = red), e.g. Nets6 `COLOR`,
+Colours are decimal integers in Windows COLORREF (`0x00BBGGRR`, low byte red) order (`R + 256·G + 65536·B`), e.g. Nets6 `COLOR`,
 body `BODYCOLOR3D`, Board6 grid colours. Readers mask with 0xFFFFFF.
 
 ### 4.13 Special strings
@@ -1148,7 +1154,7 @@ Four layer identifications are used:
 | 76–82 | Background, DRC Error Markers, Selections, Visible Grid 1, Visible Grid 2, Pad Holes, Via Holes | display only; never used by primitives |
 
 Primitives on mechanical layers 17+ carry byte 72; writers MUST write 72 in the byte for mechanical layers above 16
-(for example, a track on Mechanical 20 has byte 72 and `LAYER_V7` 0x04000014).
+(for example, a track on Mechanical 20 has byte 72 and `LAYER_V7` 0x01020014).
 
 **Which layer field wins**. Readers MUST take the layer from the V7 id (binary primitives) or `V7_LAYER`
 (region-like primitives) when present, with one exception: on **polygon children** (pour-piece regions, hatch and
@@ -1187,6 +1193,11 @@ Writers SHOULD write a V7 field consistent with the V6 byte (§5.7.2) also for p
   or plane that is not in the stack is kept and the layer is added to the stack (a plane also gets its outline
   tracks).
 * 0x01030000 (system, index 0) means "no layer" in Board6 `PREV`/`NEXT` and impedance-profile references.
+* `0x04000000 | n` is not a V7 id: it is the form in which `LayerKindMapping` (§6.37) names Mechanical *n* ≥ 17. A
+  primitive on Mechanical 20 carries the V7 id 0x01020014. (Draftsman drawings use the `0x04000000 | n` form in their
+  own layer numbers, `PCBDWF-FORMAT.md` §6.15.)
+* Dielectric ids (family 0x04) are identities: in a PCB document they need not follow the layer order (§6.1.6.2).
+  The stand-alone layer stack files number them by position on every save (`STACKUP-FORMAT.md` §6.6).
 * Pseudo-ids outside this scheme appear in stack entries: **0x01800004** (first row of most pad and via stack tables)
   and **0x01800006** (some pads). 0x01800004 holds the **base size and shape, used for every
   layer not listed** in the table (in full-stack pads and vias Altium Designer 26 lists 0x01800004 plus
@@ -1416,7 +1427,7 @@ Single keys and key families:
 | `V9_MASTERSTACK_SHOWTOPDIELECTRIC`, `…SHOWBOTTOMDIELECTRIC`, `…ISFLEX` | bool (`ISFLEX` always `FALSE`) | |
 | `V9_SUBSTACK<s>_ID`, `_NAME`, `_SHOWTOPDIELECTRIC`, `_SHOWBOTTOMDIELECTRIC`, `_ISFLEX`, `_SERVICE` (`FALSE`), `_USEDBYPRIMS`, `_TYPE` | one substack in most boards; several in rigid-flex boards | layer-stack substacks; `_NAME` `Board Layer Stack` or user names |
 | `V9_SUBSTACK<s>_TYPE` | 1 (usual), 0, or the string `BoardRegionLayerStack` | `TLayerStackType` (A.6; names informative: 0 `eBoardLayerStack`, 1 `eBoardRegionLayerStack`). Altium Designer 26 writes 1 for a new flex substack and for the board substack. 0 occurs on a flex substack only, on both substacks of a rigid-flex board, and on the single substack of a one-stack board; it does not follow `ISFLEX`, and every substack with 0 is named by a `BoardRegions` `LAYERSTACKID`. Altium Designer 26 keeps 0 on re-save. What 0 changes is not specified (§10) |
-| `V9_STACKCUSTOMDATA` | base64 of a zlib stream of UTF-8 XML `<StackupDocument … xmlns="http://altium.com/ns/LayerStackManager">` | Layer Stack Manager document (content out of scope) |
+| `V9_STACKCUSTOMDATA` | base64 of a zlib stream of the XML text `<StackupDocument … xmlns="http://altium.com/ns/LayerStackManager">`, converted to the PCB document's ANSI code page (non-ASCII characters as single ANSI bytes, not UTF-8) and usually starting with `?` (0x3F) in place of a byte-order mark (`STACKUP-FORMAT.md` §2.2) | Layer Stack Manager document, specified in `STACKUP-FORMAT.md` §7 and §8 |
 | `V9_IMPEDANCEPROFILE<n>_ID`, `_NAME`, `_DISPLAY_NAME`, `_IMPEDANCE`, `_IMPEDANCE_TOLERANCE`, `_ISDIFFPAIR`, `_ISCOPLANAR` | | impedance profiles |
 | `V9_TRACEIMPEDANCE<n>_PROFILE_ID`, `_SUBSTACK_ID`, `_LAYER_V7ID`, `_REF_TOP_V7ID`, `_REF_BOT_V7ID`, `_ENABLED`, `_TRACEWIDTH_LOCKED`, `_TRACEGAP_LOCKED`, `_CALC_IMPEDANCE`, `_IMPEDANCE_ERR`, `_TRACE_WIDTH`, `_TRACE_MINWIDTH`, `_TRACE_MAXWIDTH`, `_USESOLDERMASK`, `_ETCH_FACTOR` (may be `+Inf`), `_DIFF_PAIR_GAP`, `_MINGAP`, `_MAXGAP`, `_PROPAGATION_SPEED`, `_SOLDERMASK_THICKNESS_*`, `_CLEARANCE_TO_PLANE` | `REF_*_V7ID = 16973824` (0x01030000) = no reference layer | per-layer trace impedance data |
 
@@ -1439,7 +1450,8 @@ the V6 `NEXT` chain (§6.1.6.6). Suffixes:
 | `COPTHICK`, `COMPONENTPLACEMENT` | signal and plane layers | `COMPONENTPLACEMENT` 1 top layer, 2 bottom layer, 0 others = `TComponentPlacementType` (A.6) |
 | `PULLBACKDISTANCE` | internal planes | mil (default 20mil; Altium Designer 26 writes 20mil for a plane it adds, with `COPTHICK=1.4mil` and new dielectrics `DIELTYPE=0`, `DIELCONST=4.800`, `DIELHEIGHT=12.6mil`, `DIELMATERIAL=FR-4`) |
 
-Dielectric ids do not follow position (`Dielectric 6` may sit between ids 5 and 7).
+Dielectric ids do not follow position (`Dielectric 6` may sit between ids 5 and 7), also in files written by Altium
+Designer 26; the stand-alone stack files renumber them by position (`STACKUP-FORMAT.md` §6.6).
 
 ##### 6.1.6.3 V9 cache (line 2)
 
@@ -1685,7 +1697,8 @@ after the object prefix (`PRIMITIVELOCK` included):
 
 ### 6.6 `Rules6`
 
-Family K (§3.3). One record per rule; `Header` = count. Rooms are rules (kind 22, §6.6.6). Record order is not by kind
+Family K (§3.3). One record per rule; `Header` = count. Rooms are rules (kind 22, §6.6.6). The rule file that
+Altium Designer exports and imports (`.RUL`, one `Rules6` text per line) is specified in `RUL-FORMAT.md`. Record order is not by kind
 or priority, but it is significant: violation records refer to rules by record index (§6.33). Rules of kinds
 67–69 are not in `Rules6` but in `NewRules6` (§6.6.8). A rule added in Altium Designer 26 is inserted at
 record 0 with `PRIORITY=1`, and the existing rules of its kind move down one priority.
@@ -2195,13 +2208,17 @@ Built by Altium Designer 26 from the keys, never read from `WideStrings6` (§6.2
 #### 6.9.1 `Models/Data`
 
 One T record per **(model, orientation)**; `Header` = count; one stream `Models/<i>` per record, *i* = record index.
-Key order: A3–A6 `EMBED|MODELSOURCE|ID|ROTX|ROTY|ROTZ|DZ|CHECKSUM|NAME` **without** a leading `|`; A1–A2
-`|ID|ROTX|ROTY|ROTZ|DZ|CHECKSUM|EMBED|NAME`. Optional `UNICODE`, `UNICODE__NAME`, `TITLE`.
+Key order: two orders occur. Files whose `FileVersionInfo` has a static count of 29 or more (§2.6; Altium Designer 16
+and later, part of A3 and all of A4–A6) normally write `EMBED|MODELSOURCE|ID|ROTX|ROTY|ROTZ|DZ|CHECKSUM|NAME`
+**without** a leading `|`. Files with a static count of 27 or less (Altium Designer 15 and earlier: A1, A2 and the
+first A3 files) write `|ID|ROTX|ROTY|ROTZ|DZ|CHECKSUM|EMBED|NAME` with a leading `|`; a small number of later files
+use this order too. The era (§1.4) does not decide the order. Readers MUST accept both orders in every era and MUST
+find keys by name. Writers SHOULD use the `EMBED`-first order. Optional `UNICODE`, `UNICODE__NAME`, `TITLE`.
 
 | Key | Type | Meaning |
 |---|---|---|
 | `EMBED` | bool | always `TRUE` (absent in some A1 records) |
-| `MODELSOURCE` | str | always `Undefined` (`TModelSource`); A3+ |
+| `MODELSOURCE` | str | always `Undefined` (`TModelSource`); only in the `EMBED`-first order |
 | `ID` | GUID (braced) | model id; **not unique**: the same model appears once per distinct orientation/offset, with identical checksum and stream bytes |
 | `ROTX`, `ROTY`, `ROTZ` | fixed float `0.000` (rarely Delphi float) | rotation of this instance, degrees |
 | `DZ` | integer iu | z offset |
@@ -2751,6 +2768,7 @@ Pads carry no inline unique id; `UniqueIDPrimitiveInformation` holds one per pad
 ### 6.17 Pad side storages
 
 T-family storages keyed by `PRIMITIVEINDEX` = 0-based index into `Pads6`; `Header` = record count except where noted.
+In a `.PcbLib` the same data are stored per footprint, indexed by record index (`PCBLIB-FORMAT.md` §7.6).
 
 #### 6.17.1 `CustomShapes`
 
@@ -3097,7 +3115,7 @@ custom-pad copper appends `PADINDEX`. Older files lack `CAVITYHEIGHT`, the oldes
 | `ISSHAPEBASED` | bool | TRUE ⇔ the outline has at least one arc segment (some TRUE without arcs); selects the copy Altium reads (§6.22.1). The ASCII form writes `TRUE` (with `MAINCONTOURVERTEXCOUNT`) for all-line outlines whose binary says `FALSE` |
 | `CAVITYHEIGHT` | `0mil` except on a `KIND=4` cavity region (e.g. `19.685mil`) | cavity depth |
 | `KEEPOUTRESTRICTIONS` | 31, 23, 24, 7 … | keep-out regions only: bit mask over `TKeepoutObj` (bit 0 via, 1 track, 2 copper, 3 SMD pad, 4 TH pad; 31 all); missing on old keep-outs = all |
-| `PADINDEX` | int | **one-based** `Pads6` index of the custom pad whose copper this region draws (§6.17.1) |
+| `PADINDEX` | int | **one-based** `Pads6` index of the custom pad whose copper this region draws (§6.17.1); in a `.PcbLib` footprint the one-based record index of the pad among all records of the footprint (`PCBLIB-FORMAT.md` §7.6) |
 
 #### 6.22.6 Region categories
 
@@ -3133,7 +3151,7 @@ Keys, in order: `V7_LAYER`, `NAME`, `KIND`, `SUBPOLYINDEX`, `UNIONINDEX`, `ARCRE
 | `ARCRESOLUTION` | written twice, same value (once in some A6 files) | readers MUST accept the duplicate and its absence |
 | `STANDOFFHEIGHT`, `OVERALLHEIGHT` | length; standoff may be negative | body bottom and top above the board surface; a sphere of radius *r* gets `STANDOFFHEIGHT=-r`, `OVERALLHEIGHT=r`; a STEP body's `OVERALLHEIGHT` is the model top |
 | `BODYPROJECTION` | 0, 1 | `TBoardSide` (A.15): 0 top, 1 bottom |
-| `BODYCOLOR3D` | decimal BGR integer (§4.12) | 3D colour |
+| `BODYCOLOR3D` | decimal COLORREF (`0x00BBGGRR`, low byte red) integer (§4.12) | 3D colour |
 | `BODYOPACITY3D` | `1.000`, `0.500`, `0.000` (3 decimals) | 0 transparent … 1 opaque |
 | `BODYOVERRIDECOLOR` | `TRUE` | not specified (probably: the colour overrides the model's own colours) |
 | `IDENTIFIER`, `TEXTURE` | empty or a character-code list (§4.8) | body identifier; texture file path |
@@ -3525,11 +3543,13 @@ Family ONE, `Header` = 1:
 | 16 | 4 | u32 | count | 0 … 20 |
 | 20 | 8 × count | (u32, u32) | entries | (layer, kind): layer = V6 number 57–72 for Mechanical 1–16, `0x04000000 \| n` for Mechanical *n* ≥ 17; kind = `TMechanicalLayerKind` (A.5) |
 
-Entries are not necessarily sorted; Altium Designer 26 writes them in layer order and drops an entry of kind 0. They
+Entries are not necessarily sorted; Altium Designer 26 writes them in layer order in a board (not in a `.PcbLib`,
+`PCBLIB-FORMAT.md` §6.7) and drops an entry of kind 0. They
 normally equal the Board6 `MECHKIND` values of the V9 cache (§6.1.6.3); some files have entries and no `MECHKIND`
 keys. When they disagree, the mapping wins: Altium Designer 26 rewrites
 `MECHKIND` from it, restores removed `MECHKIND` keys from it, and uses `MECHKIND` only when the mapping is empty or
-the storage is missing; an entry for a disabled mechanical layer is dropped. Altium Designer 26 writes
+the storage is missing; an entry for a disabled mechanical layer is dropped. In a `.PcbLib` the mapping governs in the same
+way (`PCBLIB-FORMAT.md` §9.2). Altium Designer 26 writes
 the storage in every file; setting layer kinds in
 the layer stack adds one entry per kind, e.g. (57, 15) for Mechanical 1 = Dimensions, (0x04000014, 18) for
 Mechanical 20 = Fab Notes, (71, 11) and (72, 12) for a courtyard pair on Mechanical 15/16.
@@ -4155,34 +4175,33 @@ Simbeor caches are dropped on re-save (§6.45).
 
 ## 10. Unresolved aspects
 
-The following aspects of the format, or of Altium Designer's interpretation of it, are not determined by this
-specification. The section column names where the related rules are specified.
+The following aspects are not determined by this specification.
 
-| Topic | What is undetermined | § |
+| Topic | What is undetermined | Section |
 |---|---|---|
-| Storage order of `NewRules6` | The position of `NewRules6` in the storage write order | 2.2, 6.6.8 |
-| 8-bit text on other code pages | The 8-bit form is a best-fit conversion into the ANSI code page and is read with the loading machine's code page; the behaviour on other single-byte and on double-byte code pages | 4.5 |
-| Twin length on double-byte code pages | Whether the twin length check (§4.7) counts bytes or characters on a double-byte code page, where one character can be two bytes | 4.7 |
-| Key order | Whether the key order of a record matters on load | 4.10 |
-| Rigid-flex substack `TYPE` | What the value 0 of `V9_SUBSTACK<s>_TYPE` changes when Altium Designer loads it | 6.1.6.1 |
-| Rule defaults after an empty `Rules6` | Why the fanout priorities are reversed after a load with every `Header` 0, and where the 4 mil `SolderMaskExpansion` value comes from | 6.6.7 |
-| Kind-69 rules | Why a kind-69 rule is lost on every load, and whether other releases keep it | 6.6.4, 6.6.8 |
-| Dimension references | `ANCHOR` values and placement keys of dimensions that reference pads and tracks | 6.7.3 |
-| Radial-diameter dimension drawing | How a kind-10 dimension is drawn with Outside arrows, with the elbow inside the circle, and with `ANGLESTEP` 0 | 6.7.7 |
-| Dimension extension gaps and layouts | Where the extension pick gap counts from on pads, vias, the board outline and other referenced objects; layouts of flipped text and TrueType text | 6.7.7 |
-| Viewport arrays | Where the scaled content of an embedded-board viewport (`ISVIEWPORT`) is drawn, and whether outputs such as Gerber and print draw it | 6.35 |
-| Negative arc radii | How Altium Designer draws an arc with a negative radius | 6.13 |
-| Via template GUID | Meaning of the first GUID of the via template block (regenerated on save) | 6.15.3 |
-| Pad block-5 entry counts | When Altium Designer expands an existing partial stack table to the full table | 6.16.7 |
-| Zero-size multi-layer pads | Whether a multi-layer pad whose sizes are 0 is dropped on load as an SMD pad is | 6.16 |
-| Region trailing bytes | Why some files carry a copy of the shape-based vertex data after the holes | 6.22.4 |
-| Text-frame unions | What creates union type 7 | 5.5, 6.26.2 |
-| Variant parameter groups | When the variant groups of `PrimitiveParameters` are written | 6.29 |
-| `LayerKindMapping` stamp | How the u32 stamp at offset 12 is computed | 6.37 |
-| Drill-table `FIELDS` | The meaning of the numbers 0–3 and 8–15 | 6.39 |
-| `LettersGeometry` second list | Meaning of the second index list, which Altium Designer recomputes on every save | 6.40 |
-| `RuleAdditionalData` | When the storage is written | 6.43 |
-| Simbeor caches | Whether any release reads `SimbeorCacheSection` and `SimberianCacheSection` | 6.45 |
+| Storage order of `NewRules6` | The position of `NewRules6` in the storage write order | §2.2, §6.6.8 |
+| 8-bit text on other code pages | The 8-bit form is a best-fit conversion into the ANSI code page and is read with the loading machine's code page; the behaviour on other single-byte and on double-byte code pages | §4.5 |
+| Twin length on double-byte code pages | Whether the twin length check (§4.7) counts bytes or characters on a double-byte code page, where one character can be two bytes | §4.7 |
+| Key order | Whether the key order of a record matters on load | §4.10 |
+| Rigid-flex substack `TYPE` | What the value 0 of `V9_SUBSTACK<s>_TYPE` changes when Altium Designer loads it | §6.1.6.1 |
+| Rule defaults after an empty `Rules6` | Why the fanout priorities are reversed after a load with every `Header` 0, and where the 4 mil `SolderMaskExpansion` value comes from | §6.6.7 |
+| Kind-69 rules | Why a kind-69 rule is lost on every load, and whether other releases keep it | §6.6.4, §6.6.8 |
+| Dimension references | `ANCHOR` values and placement keys of dimensions that reference pads and tracks | §6.7.3 |
+| Radial-diameter dimension drawing | How a kind-10 dimension is drawn with Outside arrows, with the elbow inside the circle, and with `ANGLESTEP` 0 | §6.7.7 |
+| Dimension extension gaps and layouts | Where the extension pick gap counts from on pads, vias, the board outline and other referenced objects; layouts of flipped text and TrueType text | §6.7.7 |
+| Viewport arrays | Where the scaled content of an embedded-board viewport (`ISVIEWPORT`) is drawn, and whether outputs such as Gerber and print draw it | §6.35 |
+| Negative arc radii | How Altium Designer draws an arc with a negative radius | §6.13 |
+| Via template GUID | Meaning of the first GUID of the via template block (regenerated on save) | §6.15.3 |
+| Pad block-5 entry counts | When Altium Designer expands an existing partial stack table to the full table | §6.16.7 |
+| Zero-size multi-layer pads | Whether a multi-layer pad whose sizes are 0 is dropped on load as an SMD pad is | §6.16 |
+| Region trailing bytes | Why some files carry a copy of the shape-based vertex data after the holes | §6.22.4 |
+| Text-frame unions | What creates union type 7 | §5.5, §6.26.2 |
+| Variant parameter groups | When the variant groups of `PrimitiveParameters` are written | §6.29 |
+| `LayerKindMapping` stamp | How the u32 stamp at offset 12 is computed | §6.37 |
+| Drill-table `FIELDS` | The meaning of the numbers 0–3 and 8–15 | §6.39 |
+| `LettersGeometry` second list | Meaning of the second index list, which Altium Designer recomputes on every save | §6.40 |
+| `RuleAdditionalData` | When the storage is written | §6.43 |
+| Simbeor caches | Whether any release reads `SimbeorCacheSection` and `SimberianCacheSection` | §6.45 |
 
 ---
 
@@ -4219,10 +4238,11 @@ Primitive layer byte (§5.7.1), written as `TLayerConstant` − 1 in this number
 | 0x01 | internal planes | 1–16 |
 | 0x02 | mechanical layers | 1 … (17 + only here) |
 | 0x03 | system layers | `TLayerPartition` (A.4): 6 Top Overlay … 15 Multi-Layer |
+| 0x04 | dielectric layers | 1–*n* (an identity, not a position) |
 | 0x80 | pseudo layers in pad and via stack tables | 4 (base size and shape for unlisted layers), 6 (unlisted mid layers) (§5.7.2) |
 
-Board6 dielectric and substack ids use other high bytes (§6.1.6). `LayerKindMapping` writes mechanical layers ≥ 17 as
-`0x04000000 | n` (§6.37).
+Board6 substack ids are GUIDs, not layer ids (§6.1.6.1). `LayerKindMapping` writes mechanical layers ≥ 17 as `0x04000000 | n`
+(§6.37); that form is not a V7 id (§5.7.2).
 
 ### A.3 `TAdvPCBFileFormatVersion`
 

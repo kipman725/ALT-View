@@ -1,13 +1,13 @@
 # Altium Designer `.PrjPcb` File Format Specification (unofficial)
 
-Version 0.9 (draft)
+Version 0.10 (draft)
 
 **Origin of the information.** This specification is based on publicly available information and on analysis of
 project files saved by Altium Designer. No Altium program code was decompiled or examined.
 
-**Status.** Unofficial draft. Not produced, endorsed or reviewed by Altium. Altium and Altium Designer are trademarks
-of Altium LLC and its affiliates, used here only to identify the file format. Provided as is, without warranty: it may
-be incomplete or wrong, and later versions of Altium Designer may change the format.
+**Status.** Unofficial draft. Not produced, endorsed or reviewed by Altium. Altium, Altium Designer, CircuitMaker and
+Protel are trademarks of Altium LLC and its affiliates, used here only to identify the file format. Provided as is,
+without warranty: it may be incomplete or wrong, and later versions of Altium Designer may change the format.
 
 **Licence.** MIT License, Copyright (c) 2026 the PRJPCB-FORMAT contributors; full text in the Licence section at the end.
 
@@ -45,9 +45,14 @@ program.
 files; §9 what a viewer needs to show a project the way Altium Designer's *Projects* panel does; §10 and §11 collect
 the requirements for writers and readers; §12 lists the aspects of the format that are not yet determined.
 
-The schematic sheets, PCB documents and libraries a project lists are separate files with their own formats
-(`SCHDOC-FORMAT.md`, `PCBDOC-FORMAT.md`); this document refers to them only where the project depends on their
-content (the sheet hierarchy, §9.3).
+The documents a project lists are separate files with their own formats: schematic sheets (`SCHDOC-FORMAT.md`), PCB
+documents (`PCBDOC-FORMAT.md`), schematic, PCB and integrated libraries (`SCHLIB-FORMAT.md`, `PCBLIB-FORMAT.md`,
+`INTLIB-FORMAT.md`), output jobs (`OUTJOB-FORMAT.md`), ActiveBOM documents (`BOMDOC-FORMAT.md`), Draftsman documents
+(`PCBDWF-FORMAT.md`), harness definitions (`HARNESS-FORMAT.md`), layer stacks (`STACKUP-FORMAT.md`), CAM documents
+(`CAM-FORMAT.md`) and rule files (`RUL-FORMAT.md`); §9.1 lists them by extension. This document refers to them only
+where the project depends on their content (the sheet hierarchy, §9.3). Library packages (`.LibPkg`,
+`LIBPKG-FORMAT.md`) are project files in the grammar of this document; project groups (`.DsnWrk`, `.PrjGrp`,
+`PRJGRP-FORMAT.md`) list projects.
 
 ### 1.1 Overview
 
@@ -82,11 +87,16 @@ Altium Designer uses the same INI layout for other project kinds (e.g. `.PrjScr`
 
 ### 1.2 Conventions
 
-**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT and MAY are to be interpreted as
-described in RFC 2119.
+**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RECOMMENDED,
+MAY and OPTIONAL are to be interpreted as described in RFC 2119.
 
-**Informative notes.** Paragraphs that begin with "NOTE:" are informative. They give a probable interpretation that is
-not part of the specification.
+**Informative notes.** Paragraphs and table cells beginning "NOTE:" are informative, as is any statement qualified
+by "probably"; they describe a probable interpretation that is not part of the specification.
+
+**Normative references.** RFC 2119; `SCHDOC-FORMAT.md`, `PCBDOC-FORMAT.md`, `SCHLIB-FORMAT.md`, `PCBLIB-FORMAT.md` and
+`LIBPKG-FORMAT.md` for the document content a project depends on (§6.3, §8.2, §9.3).
+
+**Citations.** Other specifications of this set are cited by file name, e.g. `SCHDOC-FORMAT.md` §6.1.
 
 **Altium-written files.** "Altium-written" excludes files modified by other tools after Altium Designer saved them.
 Such files can be recognised by spaces around `=` on every line (§3.3).
@@ -145,9 +155,15 @@ large-file-storage pointers. A reader MUST check that the text starts with `[` a
 * Files without BOM, written by older releases, hold text in the ANSI code page of the writing machine (for example
   cp1252 or GBK). Valid UTF-8 without BOM is rare. No UTF-16 project file is known.
 
-Readers MUST decode as UTF-8 when the BOM is present. Without BOM, a reader SHOULD decode as the ANSI code page the
-file was written in; since that is not stored, a reader MAY try UTF-8 first and fall back to cp1252 (or a code page
-chosen by the user) when the bytes are not valid UTF-8. Writers MUST write UTF-8 with BOM.
+Readers MUST decode as UTF-8 when the BOM is present. Without BOM the encoding is not stored: a reader SHOULD decode the
+text as UTF-8 when the bytes are valid UTF-8, and otherwise in the ANSI code page (cp1252, or a code page chosen by the
+user). ASCII text decodes the same either way. This differs from Altium Designer, which reads valid UTF-8 without BOM in
+the ANSI code page (above); a reader that must show exactly what Altium Designer shows MAY decode every file without BOM
+in the ANSI code page. Writers MUST write UTF-8 with BOM.
+
+This reader rule applies to the other text files of this set that are read without BOM: project groups
+(`PRJGRP-FORMAT.md` §2.2), output jobs (`OUTJOB-FORMAT.md` §2.2), BOM documents (`BOMDOC-FORMAT.md` §2.2) and
+library packages (`LIBPKG-FORMAT.md` §2).
 
 ### 2.3 Line ends
 
@@ -181,7 +197,8 @@ property lists, §4.4).
   `DocumentPath` (the save adds `DocumentPath=.`). The Projects panel shows no document for a lowercase
   `[document<n>]` section; a reader MUST NOT list one.
 * Writers MUST use the letter case of this document. Readers SHOULD match section and key names exactly; a lenient
-  reader MAY match case-insensitively (no Altium-written file differs).
+  reader MAY match case-insensitively (no Altium-written file differs). The rule applies to library packages too
+  (`LIBPKG-FORMAT.md` §3); output jobs differ (`OUTJOB-FORMAT.md` §10.3).
 * The variant key `UniqueID` is spelled `UniqueID` or `UniqueId`; readers MUST accept both (§6.12).
 
 ### 3.3 White space
@@ -196,7 +213,7 @@ space (none is).
 * Sections can appear in any order; Altium identifies them by name, not position (`[Document2]` before
   `[Document1]` loads as Document1, Document2).
 * Within a section, Altium-written files always use the key order of §6. Readers SHOULD accept keys in any order;
-  whether Altium Designer does is not specified (§12 item 15).
+  whether Altium Designer does is not specified (§12).
 * A duplicated section: the first one is used and the second is dropped on save. Duplicate keys within a section do
   not occur; readers SHOULD use the first.
 * Altium keeps sections and keys it does not know when it re-saves a project, in their place (an unknown section,
@@ -215,8 +232,20 @@ after a gap. Writers MUST number each family from 1 without gaps.
 
 The order of the members of a family is the **number order**, not the order in the file (§3.4).
 
-Key families inside a section (`OutputType<k>`, `Variation<k>`, `Type<k>`, …) follow the same numbering; where a count
-key exists (`VariationCount`, `ParameterCount`, …) it gives the number of members (§6).
+Key families inside a section (`OutputType<k>`, `Variation<k>`, `Type<k>`, …) are numbered from 1; where a count key
+exists (`VariationCount`, `ParameterCount`, …) it gives the number of members (§6). `[Electrical Rules Check]` has a
+gap: Altium Designer writes no `Type120` and no `Type121`, so a file with keys above `Type121` runs `Type1` to
+`Type119`, then `Type122` onwards. Readers MUST read the `Type<k>` keys of `[Electrical Rules Check]`,
+`[Modification Levels]` and `[Difference Levels]` by their number and MUST NOT stop at a gap there.
+
+In the other key families Altium Designer reads from the first number (1; 0 for `ComparisonOptions<k>`) up to the
+first missing number, as for sections and as in an output job (`OUTJOB-FORMAT.md` §10.3): output generators 1, 2, 4 →
+generators 1 and 2. Where a count key exists, it reads at most that many members, and a family whose count key is
+absent has no members. `ParamVariation<k>` is the exception: Altium Designer reads `ParamVariationCount` members and
+skips missing numbers. On save Altium Designer writes the members it read, numbered without gaps, and sets the count key
+to their number; keys after a gap that it does not overwrite stay in the file but are not part of the project. Readers
+MUST follow the same rule to show what Altium shows. Whether `OutputJobFileName<k>` follows it is not specified (§12).
+Writers MUST number every key family without gaps and MUST write count keys equal to the number of members.
 
 ---
 
@@ -240,8 +269,9 @@ A few keys store an enumeration **name** instead: `FSMCodingStyle=eFMSDropDownLi
 * GUIDs are written without braces in 8-4-4-4-12 form. Files of earlier releases mostly use upper case
   (`ABCDEF01-2345-6789-ABCD-EF0123456789`); Altium Designer 26 writes new variant and variation `UniqueId`s in lower
   case (`abcdef01-2345-6789-abcd-ef0123456789`). Readers MUST compare GUIDs case-insensitively.
-* `DocumentUniqueId` and the components of variant `UniqueId` paths are 8-letter identifiers A–Z, the same alphabet as
-  schematic `UniqueID`s (`SCHDOC-FORMAT.md` §5.6).
+* `DocumentUniqueId` and the components of variant `UniqueId` paths are identifiers of 8 upper-case letters, the form
+  of schematic `UniqueID`s (`SCHDOC-FORMAT.md` §5.6): A–Z, but only A–Y in sheets of the earliest eras. Other strings
+  occur; readers MUST accept any string.
 * Colours in `[NetInfos]` use Delphi colour names (`clWhite`).
 
 ### 4.4 Property lists
@@ -250,7 +280,7 @@ Some values are themselves property lists, in the record syntax of the schematic
 `|` (`Record=PrinterOptions|Copies=1|Duplex=1|…`, `Designator=R1|UniqueId=\ABCDEFGH|Kind=1|AlternatePart=`). A list
 MAY start with `Record=<kind>`. Empty values inside a list are written as one space in some lists (`DesignItemId= `)
 and as nothing in others (`AlternatePart=`); readers MUST trim values inside property lists. How a `|` inside a value
-is encoded is not specified (§12 item 12).
+is encoded is not specified (§12).
 
 ### 4.5 Paths
 
@@ -365,7 +395,8 @@ Each table lists the keys in the order Altium Designer writes them. Keys that oc
 | `XNetsSourceDestinationPrefixes`, `XNetsDiscretesPrefixes` | text | xSignal options (optional) |
 
 When the keys are missing, Altium Designer gives a project `AutoSheetNumbering=0`, `AutoCrossReferences=0`,
-`NewIndexingOfSheetSymbols=0` and `IsProjectConflictPreventionWarningsEnabled=1` on save.
+`NewIndexingOfSheetSymbols=0` and `IsProjectConflictPreventionWarningsEnabled=1` on save. A library package differs: a
+missing `AutoCrossReferences` is not added (`LIBPKG-FORMAT.md` §5.1).
 
 ### 6.2 `[Preferences]`
 
@@ -389,7 +420,7 @@ One section per project document, in project order (§3.5, §9.2).
 | `ClassGenNCAutoScope` | `None`, … | net class generation scope |
 | `DItemRevisionGUID` | GUID or empty | |
 | `GenerateClassCluster` | 0/1 | |
-| `DocumentUniqueId` | 8 letters or empty | the document's own 8-letter id, by kind (below). Altium Designer adds it to every document section on save, keeps it as written even when it does not match the document, and does not use it to find a moved document |
+| `DocumentUniqueId` | 8 letters or empty | the document's own 8-letter id, by kind (below). Altium Designer adds it to every document section on save, keeps it as written even when it does not match the document (except a duplicate, below), and does not use it to find a moved document |
 | `AnnotationIgnoreSelected` | 0/1 | rare |
 
 The same keys are written for every document kind, not only for schematic sheets. Rare keys: `AnnotationStartValue`,
@@ -404,7 +435,14 @@ Where `DocumentUniqueId` holds 8 letters, it is the id the document itself store
 | `.PcbLib` | the token of the `FileHeader` stream (`PCBLIB-FORMAT.md` §2.3; `LIBPKG-FORMAT.md` §5.3) |
 | `.SchLib` | `UniqueID` of the library header (`LIBPKG-FORMAT.md` §5.3) |
 
-A section may name an id that the document does not hold. Library documents often have an empty id.
+A section may name an id that the document does not hold (an id written in the file is kept as it is). Library
+documents often have an empty id. When Altium Designer adds a missing id on save, it writes the document's own id only
+for a document it has loaded (opened or compiled); for any other document it writes the key empty.
+
+When two document sections would hold the same non-empty id on save (two documents that store the same id, or the same
+id already written in both sections), the first document in project order keeps the id and each later one gets a new
+8-letter id that matches neither document. Library packages are treated the same way (`LIBPKG-FORMAT.md` §5.3). Empty
+ids are not duplicates. The new id is not written into the document.
 
 ### 6.4 `[GeneratedDocument<n>]`
 
@@ -444,6 +482,10 @@ releases.
 | `CurrentRevision`, `GenerateBOM`, `LocalReleaseTarget` | rare |
 | `VaultGUID<k>`, `VaultHRID<k>`, `ItemGUID<k>`, `ItemHRID<k>`, `RevisionGUID<k>`, `RevisionHRID<k>`, `Cached_*<k>` | managed output job links (rare) |
 
+`OutputJobFileName<k>` names an output job file (`OUTJOB-FORMAT.md`) assigned to the configuration (see also
+`OUTJOB-FORMAT.md` §9.3); an output job names a configuration by its `Name` in `CurrentConfigurationName`
+(`OUTJOB-FORMAT.md` §8.3).
+
 Every Altium-written file has at least one configuration. `[PCBConfiguration<n>]` (older releases): `ReleaseItemId`,
 `CurrentRevision`, `Name`, `Variant`, `GenerateBOM`, `OutputJobFileName<k>`.
 
@@ -453,6 +495,7 @@ Settings saved by individual tools under their own name: `Generic_EDE` (`OutputD
 `Generic_SmartPDFSettings` (Smart PDF wizard, booleans as `-1`/`0`), `Generic_SimulationProfiles`,
 `Generic_SignalIntegrity*`, `Generic_SCH`, `Generic_PCB`, `Generic_ScriptingSystem`, `Generic_CoDesigner Mechatronic
 Panel` and others. Readers that do not use them MUST keep them unchanged when re-writing a file (§10).
+`[Generic_IntLibOptions]` does not occur in a `.PrjPcb`; it is a section of library packages (`LIBPKG-FORMAT.md` §5.6).
 
 ### 6.9 `[OutputGroup<n>]`
 
@@ -469,7 +512,15 @@ Fabrication Outputs, Report Outputs, …).
 | `PageOptions<k>` | property list (`Record=PageOptions\|…`) of print outputs |
 | `Configuration<k>_Name<j>`, `Configuration<k>_Item<j>` | option j of output k (name, property-list value) |
 
-There is no count key: the output generators are numbered from 1 without gaps.
+There is no count key: the output generators are numbered from 1 without gaps (§3.5). Altium Designer adds the default
+output generators of a standard output group that the group lacks after those it read. `OutputType<k>` takes the tokens of
+`OUTJOB-FORMAT.md` Appendix A.1; project files also hold `BOM_ReportManufacturing` and `BOM_ReportCompare`, which are
+not known in output jobs.
+
+An output job's single `[OutputGroup1]` (`OUTJOB-FORMAT.md` §6.2–§6.4) has the keys above and further keys that the
+output groups of a project file never hold: the medium keys, `TargetOutputMedium`, `VariantName`, `VariantScope`,
+`CurrentConfigurationName`, `IncludedInRelease`, `OutputCategory<k>`, `OutputEnabled<k>_OutputMedium<j>` and
+`PcbPrintPreferences<k>`.
 
 ### 6.10 `[Modification Levels]`, `[Difference Levels]`
 
@@ -481,7 +532,7 @@ The kinds are the enumerations `TModificationKind` and `TDifferenceKind`.
   *Add Rooms* to *Ignore Differences* on the *ECO Generation* tab of the project options changes `Type36=1` to
   `Type36=0` (`eModification_AddRoom` is ordinal 35). In that dialog the value is shown as *Generate Change Orders* (1)
   or *Ignore Differences* (0); the list starts with one row with an empty description. The names of the kinds whose
-  ordinals exceed 160 are not specified (§12 item 6).
+  ordinals exceed 160 are not specified (§12).
 
 ### 6.11 `[Parameter<n>]`
 
@@ -516,10 +567,12 @@ key; numbered from 1 (§3.5).
   `\<component UniqueID>`. A component used through several sheet symbols has one path per instance.
 * `AltLibLink_*` keys describe the alternate part's library link (`AltLibLink_LibIdentifierKind`,
   `AltLibLink_LibraryIdentifier`, `AltLibLink_DesignItemID`, `AltLibLink_Footprint`, …).
+* `ParamVariation<k>` and `ParamDesignator<k>` are read by `ParamVariationCount` (§3.5). How Altium Designer assigns a
+  parameter variation to a component variation when a variant has several component variations is not specified (§12).
 * **Variant parameters** are in sections `[Parameter<v>_<k>]` with `Name` and `Value`, where **v = n + 1** for
   `[ProjectVariant<n>]` and k runs from 1 to its `ParameterCount`. Altium keeps them on save and writes them with the
   same offset: `[ProjectVariant1]` has `[Parameter2_1]`, `[Parameter2_2]`, …. Whether Altium Designer reads them back
-  into the variant is not specified (§12 item 2).
+  into the variant is not specified (§12).
 * Layout written by Altium Designer 26 for new variants: each `[ProjectVariant<n>]` is followed directly by its
   `[Parameter<n+1>_<k>]` sections; keys in the order `UniqueId`, `Description`, `AllowFabrication`, `ParameterCount`,
   `VariationCount`, `Variation<k>`…, then `ParamVariation<k>`/`ParamDesignator<k>` pairs, then `ParamVariationCount`. A
@@ -531,7 +584,7 @@ key; numbered from 1 (§3.5).
 * The Projects panel lists `[No Variations]` (the base design) followed by the variants (§9.5).
 * Alternate-part symbol data is not in the project file but in `.PrjPcbVariants` (§8.2).
 
-`[Variant<n>]` (`VariantName`, `Description`) is an older form; its meaning is not specified (§12 item 13).
+`[Variant<n>]` (`VariantName`, `Description`) is an older form; its meaning is not specified (§12).
 
 ### 6.13 `[Electrical Rules Check]`
 
@@ -643,7 +696,7 @@ On save Altium Designer rewrites every path it can resolve:
 * a UNC path (`\\<server>\<share>\…`) → kept as UNC.
 
 Absolute paths with a drive letter occur in Altium-written files. Which form Altium Designer writes for a document on
-another drive is not specified (§12 item 5). Writers SHOULD write paths relative to the project folder.
+another drive is not specified (§12). Writers SHOULD write paths relative to the project folder.
 
 ### 7.5 Output paths
 
@@ -681,7 +734,7 @@ Record kinds:
   * `AutoSheetNumbering=1`: the numbers Altium assigns, the same as the `[n]` of the Projects panel (§9.2). In
     projects whose sheets all lie on the main path the top sheet gets 1 and the other sheets follow in project order.
     The sheets' own `SheetNumber` parameters are ignored. NOTE: In projects with `NoMainPathDocument` sheets the
-    numbers probably follow project order alone (§12 item 7).
+    numbers probably follow project order alone (§12).
   * `AutoSheetNumbering=0`: the value of each sheet's own `SheetNumber` parameter (`SCHDOC-FORMAT.md`
     §6.41.3), empty when the sheet has none.
 * Example (two instances of one child sheet):
@@ -695,7 +748,7 @@ Record kinds:
   documents to the project from this file.
 * Projects can list a `.PrjPcbStructure` as a document; readers treat it as an ordinary document.
 
-Further record kinds may exist (device sheets, sheet symbols in harness or project-as-sheet designs; §12 item 7).
+Further record kinds may exist (device sheets, sheet symbols in harness or project-as-sheet designs; §12).
 
 ### 8.2 `.PrjPcbVariants`
 
@@ -712,7 +765,7 @@ project file.
   implementation list (44), as in a `.SchLib`.
 * The file may be present when no variant of the project has a `Kind=2` (alternate part) variation. When Altium
   Designer writes, renames or empties the file, and how a component is matched to its variation, is not specified
-  (§12 item 8).
+  (§12).
 
 A reader can open it with a `.SchLib` reader. A viewer does not need it to list variants.
 
@@ -759,31 +812,31 @@ This section collects what a viewer needs to show a project tree like Altium Des
 ```
 
 The folder and subfolder names and their order above are those Altium Designer 26 shows; a folder appears only when it
-holds a document. The order rule for subfolders is not specified (§12 item 4). Within a folder the documents are shown
+holds a document. The order rule for subfolders is not specified (§12). Within a folder the documents are shown
 in project order, and the user can drag them to another position. The current variant is shown in bold.
 
 Folder by extension:
 
-| Folder | Subfolder | Extensions |
-|---|---|---|
-| Source Documents | – | `.SchDoc`, `.PcbDoc`, `.BomDoc`, `.PCBDwf`, `.Stackup`, `.Cam`, `.LibPkg` |
-| Settings | Annotation Documents | `.Annotation` |
-| Settings | Harness Definitions Files | `.Harness` |
-| Settings | Output Job Files | `.OutJob` |
-| Libraries | Compiled Libraries | `.IntLib` |
-| Libraries | Database Library Files | `.DbLib` |
-| Libraries | PCB Library Documents | `.PcbLib` |
-| Libraries | Schematic Library Documents | `.SchLib` |
-| Documentation | Text Documents | `.txt`, `.pdf`, `.xlsx`, `.md`, `.Rul` |
+| Folder | Subfolder | Extensions | Specification |
+|---|---|---|---|
+| Source Documents | – | `.SchDoc`, `.PcbDoc`, `.BomDoc`, `.PCBDwf`, `.Stackup`, `.Cam`, `.LibPkg` | `SCHDOC-FORMAT.md`, `PCBDOC-FORMAT.md`, `BOMDOC-FORMAT.md`, `PCBDWF-FORMAT.md`, `STACKUP-FORMAT.md`, `CAM-FORMAT.md`, `LIBPKG-FORMAT.md` |
+| Settings | Annotation Documents | `.Annotation` | – |
+| Settings | Harness Definitions Files | `.Harness` | `HARNESS-FORMAT.md` |
+| Settings | Output Job Files | `.OutJob` | `OUTJOB-FORMAT.md` |
+| Libraries | Compiled Libraries | `.IntLib` | `INTLIB-FORMAT.md` |
+| Libraries | Database Library Files | `.DbLib` | – |
+| Libraries | PCB Library Documents | `.PcbLib` | `PCBLIB-FORMAT.md` |
+| Libraries | Schematic Library Documents | `.SchLib` | `SCHLIB-FORMAT.md` |
+| Documentation | Text Documents | `.txt`, `.pdf`, `.xlsx`, `.md`, `.Rul` | `RUL-FORMAT.md` (`.Rul`) |
 
 The folder of other extensions (for example `.MbsDoc`, `.SchDot`, `.SVNDbLib`, `.DbLink`), and whether some PDF or
-spreadsheet files go to another subfolder or to an "Other Documents" folder, is not specified (§12 item 4).
+spreadsheet files go to another subfolder or to an "Other Documents" folder, is not specified (§12).
 
 ### 9.2 Document order
 
 * The project order is the `[Document<n>]` number order (§3.5).
 * Altium keeps that order on compile and save, whether `ReorderDocumentsOnCompile` is 1 or 0. What
-  `ReorderDocumentsOnCompile` changes is not specified (§12 item 3).
+  `ReorderDocumentsOnCompile` changes is not specified (§12).
 * In the panel, a hierarchical design shows the sheets as a tree under the top sheet (§9.3); sheets outside the
   hierarchy and all other documents follow in project order within their folder.
 * Sheet numbers `[n]` before the sheet names are shown only when `[Design] AutoSheetNumbering=1`. They are the
@@ -812,7 +865,7 @@ The project file does not mark the top sheet. A reader determines it from the sc
    `NoMainPathDocument`. It is **not** simply the first in project order: the candidate with the larger hierarchy is
    chosen, in either project order and even when its file name sorts later; between two candidates with identical
    hierarchies, the one whose file name sorts first is chosen. How the size of a hierarchy is measured (sheet symbols,
-   sheet instances, sheets or components) is not specified (§12 item 9). A viewer SHOULD let the user pick another top
+   sheet instances, sheets or components) is not specified (§12). A viewer SHOULD let the user pick another top
    sheet.
 6. The hierarchy is the tree of sheet-symbol references from the top sheet.
 7. **Children of a sheet in the panel**:
@@ -848,7 +901,7 @@ of the project (§9.7).
 
 `[Parameter<n>]` `Name`/`Value` pairs, in number order (§6.11). A schematic viewer substitutes them into sheet text
 that refers to them (`=Name`). The precedence between a project parameter and a sheet parameter of the same name is
-not specified (§12 item 11).
+not specified (§12).
 
 ### 9.7 Variant drawing style (not stored in the project)
 
@@ -873,8 +926,8 @@ closes. So the same project shows the same not-fitted component differently on t
 nothing a viewer could read about it.
 
 **Values.** The table lists the values and the factory defaults of Altium Designer 26. Flags are strings `0`/`1`;
-colours are DWORD decimal `0x00BBGGRR` (low byte red), as the colours of SCHDOC-FORMAT.md Appendix A.16; `SZ` is a
-registry string. Meanings marked † are inferred from the value names and are informative only (§12 item 14).
+colours are DWORD decimal COLORREF (`0x00BBGGRR`, low byte red), as in `SCHDOC-FORMAT.md` Appendix A.16; `SZ` is a
+registry string. Meanings marked † are inferred from the value names and are informative only (§12).
 
 | Value | Type | Default | Meaning |
 |---|---|---|---|
@@ -916,17 +969,17 @@ not-fitted component:
 * the overlay covers a rectangle that encloses the component's pins and body graphics (pin tips included) but not its
   designator or parameter texts. For example, for a symbol whose pins run from x = 0 to 600 mil and whose graphics span
   y = −80 to +80 mil, the rectangle is 20 mil larger than the pins at each end and reaches ±90 mil. The general margin
-  rule is not specified (§12 item 10);
+  rule is not specified (§12);
 * **Red Cross**: the two diagonals of that rectangle, red #FF0000, about 30 mil wide (Altium's *Medium* width), with
   round ends; no outline, no mesh;
 * **Gray Box and Mesh**: the rectangle's outline and a mesh of diagonal lines at +45° and −45°, all in #A9A9A9 and
   drawn with the thinnest line (one pixel at any zoom). Lines of each direction are 50 mil apart along the x axis
-  (35.4 mil apart square to the lines); where the mesh starts is not specified (§12 item 10);
+  (35.4 mil apart square to the lines); where the mesh starts is not specified (§12);
 * **Use Text**: the text centred in the rectangle, in the chosen font, size and colour, drawn over the graphics.
 
 For a varied component (a fitted component with a varied parameter, or an alternate part), the varied parameter texts
 are drawn in the Modify Text and Font font and colour; the designator and unvaried parameters are drawn as usual. The
-**Suffix** is not appended in the compiled view; whether it appears in prints is not specified (§12 item 10).
+**Suffix** is not appended in the compiled view; whether it appears in prints is not specified (§12).
 
 **Viewer.** A viewer that shows a current variant SHOULD draw not-fitted components with the defaults above: the
 component's designator and parameter texts dimmed, and a red cross 30 mil wide with round ends joining the corners
@@ -959,7 +1012,7 @@ Altium fills every other key and section with defaults on its next save.
 
 1. Write UTF-8 with BOM and CRLF (§2).
 2. Write `[Design]` first, with `Version=1.0` (§1.4).
-3. Number every section family from 1 without gaps (§3.5).
+3. Number every section family and key family without gaps, with count keys equal to the number of members (§3.5).
 4. Use the letter case of this document for section and key names (§3.2); no spaces around `=` (§3.3).
 5. Write document paths relative to the project folder with `\` (§7.4).
 6. When re-writing an existing file, keep every section and key you do not change, in place (§3.4), as Altium does.
@@ -971,9 +1024,11 @@ Altium fills every other key and section with defaults on its next save.
 ## 11. Reader checklist
 
 1. Check that the file starts with `[` after an optional BOM; reject ZIP and other files (§2.1).
-2. Decode UTF-8 with BOM, else the ANSI code page (with a UTF-8 attempt, §2.2). Accept CRLF and LF (§2.3).
+2. Decode UTF-8 with BOM; without BOM, UTF-8 when valid, else the ANSI code page (§2.2). Accept CRLF and LF (§2.3).
 3. Parse sections and keys: split at the first `=`, trim key names, keep the first of duplicate sections (§3).
-4. Read numbered families from 1 up to the first gap, in number order (§3.5).
+4. Read numbered section families and key families from their first number up to the first gap, in number order (key
+   families at most up to their count key; `ParamVariation<k>` by its count); read the `Type<k>` keys of the level
+   sections by number (§3.5).
 5. Resolve document paths against the project folder (§7.2); keep missing documents (§7.3).
 6. Do not depend on any key except `[Design] Version` and `DocumentPath`; tolerate a missing or unknown `Version`
    (§1.4).
@@ -984,23 +1039,27 @@ Altium fills every other key and section with defaults on its next save.
 
 ## 12. Unresolved aspects
 
-| # | Topic | What is undetermined | § |
-|---|---|---|---|
-| 1 | Encoding | Which encoding Altium Designer uses for a file without BOM on a system whose ANSI code page is not cp1252 (e.g. 936) | 2.2 |
-| 2 | Variant parameters | Whether Altium Designer reads `[Parameter<n+1>_<k>]` sections back into the variant | 6.12 |
-| 3 | Document order | What `ReorderDocumentsOnCompile` reorders | 6.1, 9.2 |
-| 4 | Panel folders | The folder of other extensions, of non-empty PDF and spreadsheet files, the "Other Documents" folder, and the order rule for subfolders | 9.1 |
-| 5 | Paths | The path form Altium Designer writes for a document on another drive | 7.4 |
-| 6 | Modification kinds | The names of the modification kinds with ordinals above 160 | 6.10 |
-| 7 | `.PrjPcbStructure` | Records for device sheets, harnesses and project-as-sheet designs; the automatic numbering rule when `NoMainPathDocument` sheets exist | 8.1 |
-| 8 | `.PrjPcbVariants` | When Altium Designer writes, renames and empties the file, and how a component is matched to its variation | 8.2 |
-| 9 | Top sheet | How the size of a hierarchy is measured when several top-sheet candidates exist | 9.3 |
-| 10 | Variant drawing | The rectangle's margin rule, where the mesh starts, whether the cross width scales with zoom, the Suffix in prints | 9.7 |
-| 11 | Project parameters | The precedence between a project parameter and a sheet parameter of the same name | 9.6 |
-| 12 | Property lists | How a `\|` inside a property-list value is encoded | 4.4 |
-| 13 | `[Variant<n>]` | The origin and meaning of the `[Variant<n>]` section | 6.12 |
-| 14 | Drawing-style values | The meanings of the registry values marked † | 9.7 |
-| 15 | Key order | Whether Altium Designer accepts keys of a section in an order other than §6 | 3.4 |
+The following aspects are not determined by this specification.
+
+| Topic | What is undetermined | Section |
+|---|---|---|
+| Encoding | Which encoding Altium Designer uses for a file without BOM on a system whose ANSI code page is not cp1252 (e.g. 936) | §2.2 |
+| Variant parameters | Whether Altium Designer reads `[Parameter<n+1>_<k>]` sections back into the variant | §6.12 |
+| Document order | What `ReorderDocumentsOnCompile` reorders | §6.1, §9.2 |
+| Panel folders | The folder of other extensions, of non-empty PDF and spreadsheet files, the "Other Documents" folder, and the order rule for subfolders | §9.1 |
+| Paths | The path form Altium Designer writes for a document on another drive | §7.4 |
+| Modification kinds | The names of the modification kinds with ordinals above 160 | §6.10 |
+| `.PrjPcbStructure` | Records for device sheets, harnesses and project-as-sheet designs; the automatic numbering rule when `NoMainPathDocument` sheets exist | §8.1 |
+| `.PrjPcbVariants` | When Altium Designer writes, renames and empties the file, and how a component is matched to its variation | §8.2 |
+| Top sheet | How the size of a hierarchy is measured when several top-sheet candidates exist | §9.3 |
+| Variant drawing | The rectangle's margin rule, where the mesh starts, whether the cross width scales with zoom, the Suffix in prints | §9.7 |
+| Project parameters | The precedence between a project parameter and a sheet parameter of the same name | §9.6 |
+| Property lists | How a `\|` inside a property-list value is encoded | §4.4 |
+| `[Variant<n>]` | The origin and meaning of the `[Variant<n>]` section | §6.12 |
+| Drawing-style values | The meanings of the registry values marked † | §9.7 |
+| Key order | Whether Altium Designer accepts keys of a section in an order other than §6 | §3.4 |
+| Key-family gaps | Whether Altium Designer stops reading `OutputJobFileName<k>` at a gap | §3.5 |
+| Parameter variations | How Altium Designer assigns a `ParamVariation<k>` to a component variation when a variant has several component variations; whether it uses `ParamDesignator<k>` for this | §6.12 |
 
 ---
 

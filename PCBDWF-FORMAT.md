@@ -1,13 +1,13 @@
 # Altium Designer `.PCBDwf` File Format Specification (unofficial)
 
-Version 0.5 (draft)
+Version 0.6 (draft)
 
 **Origin of the information.** This specification is based on publicly available information and on analysis of PCB
 drawing files saved by Altium Designer. No Altium program code was decompiled or examined.
 
-**Status.** Unofficial draft. Not produced, endorsed or reviewed by Altium. Altium and Altium Designer are trademarks
-of Altium LLC and its affiliates, used here only to identify the file format. Provided as is, without warranty: it may
-be incomplete or wrong, and later versions of Altium Designer may change the format.
+**Status.** Unofficial draft. Not produced, endorsed or reviewed by Altium. Altium, Altium Designer, CircuitMaker and
+Protel are trademarks of Altium LLC and its affiliates, used here only to identify the file format. Provided as is,
+without warranty: it may be incomplete or wrong, and later versions of Altium Designer may change the format.
 
 **Licence.** MIT License, Copyright (c) 2026 the PCBDWF-FORMAT contributors; full text in the Licence section at the end.
 
@@ -73,8 +73,18 @@ PCB; they are by far the largest part of a file, and the XML of a drawing can re
 
 ### 1.2 Conventions
 
-**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT and MAY are to be interpreted as
-described in RFC 2119.
+**Requirement keywords.** The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RECOMMENDED,
+MAY and OPTIONAL are to be interpreted as described in RFC 2119.
+
+**Informative notes.** Paragraphs and table cells beginning "NOTE:" are informative, as is any statement qualified by
+"probably"; they describe a probable interpretation that is not part of the specification.
+
+**Normative references.** RFC 2119; Extensible Markup Language (XML) 1.0 and the XML Schema instance namespace;
+RFC 3629 (UTF-8); RFC 4648 (Base64 encoding); the LZ4 block format (raw LZ4 compressed data, without framing);
+ISO 8601 (representation of dates and times); the PNG (Portable Network Graphics) image format; `PCBDOC-FORMAT.md`
+(layer numbers, §6.15).
+
+**Citations.** Other specifications of this set are cited by file name, e.g. `` `SCHDOC-FORMAT.md` §6.1 ``.
 
 **Notation.** `Name` in code font is an XML element name. `A/B` is element `B` inside `A`. `Item<T>` is an `Item` element
 with `i:type="T"`.
@@ -101,15 +111,6 @@ that introduced it (`VersionString` such as `Release 17.1`, `Release 18.0`, `Rel
 caption (`ForwardCaption`, e.g. `Board Assembly Information`, `Bill Of Materials Information`, `Layer Stack Information`,
 `Board Realistic View`, `Transmission Line Table`, `Embedded Board Array`). NOTE: the list is intended to record which
 features make the file unreadable by older releases.
-
-### 1.5 Normative references
-
-* RFC 2119, key words for use in RFCs to indicate requirement levels.
-* Extensible Markup Language (XML) 1.0; XML Schema instance namespace.
-* RFC 3629, UTF-8; RFC 4648, Base64 encoding.
-* LZ4 block format (raw LZ4 compressed data, without framing).
-* ISO 8601, representation of dates and times.
-* PNG (Portable Network Graphics) image format.
 
 ---
 
@@ -599,7 +600,8 @@ in board coordinates (§4.2). Structure (the element lists are in C.3):
 * **`BoardLayersGeometryInformation`**: `LayersGeometry` only (+`Id`, `LastUpdate`).
 * **`BoardProjectionInformation`** (`FormatVersion` 22+; often nil): `BoardOrigin`, `ComponentProjections`, `MbaProjections`, `ProjectionData`,
   `RealisticBitmaps` (the rendered picture of the realistic view).
-* **`ParametersData`**, **`LayerStackInformation`** (`BoardLayerStackData/BoardLayerStack` {`Id` `{GUID}`, `IsFlex`, `Name`, `Regions`, layers
+* **`ParametersData`**, **`LayerStackInformation`** (a snapshot of the board's layer stack, whose source data are
+  specified in `STACKUP-FORMAT.md` §8 and `PCBDOC-FORMAT.md` §6.1.6; `BoardLayerStackData/BoardLayerStack` {`Id` `{GUID}`, `IsFlex`, `Name`, `Regions`, layers
   with `StackLayerBoardLayerData` {`GoalType`/`GoalTypeV2`: `Dielectric` 0, `Signal` 1, `PasteMask` 3, `SolderMask` 5, `Legend` 7, `Other` 15},
   `LayerPairs`, `HolesDatas`, `LayerPairsData`, `TransmissionLineStructure`, `Version`), **`DrillTableInformation`** (`Holes`, `HolesV2`, `CounterHoles`, `Version`),
   **`BillOfMaterialsInformation`** (see §6.14).
@@ -628,9 +630,11 @@ A drawing does **not** store the PCB document's V7 layer ids (`PCBDOC-FORMAT.md`
 **V6 layer number** wherever the layer has one (1 Top, 2–31 mid layers, 32 Bottom, 33–38 overlay, paste, solder, 57–72
 Mechanical 1–16, …), and **0x04000000 + n** (67 108 864 + n) for a mechanical layer above 16, whose V6 number is the
 shared value 72. Layers whose `V6LayerId` is below 72 have `V7LayerId` = `V6LayerId`; layers with `V6LayerId` 72 have
-`V7LayerId` 72 (Mechanical 16) or a value 0x04000011 and above. The high byte 4 matches the mechanical layer family of
-`PCBDOC-FORMAT.md` §5.7.2. NOTE: the low bits probably give the mechanical layer number (0x0400001E = Mechanical 30);
-this is not confirmed (§11). The same numbering is used by `LayerV7Id` of fabrication views,
+`V7LayerId` 72 (Mechanical 16) or a value 0x04000011 and above. The form 0x04000000 + n is not a V7 id of
+`PCBDOC-FORMAT.md` §5.7.2 (which writes Mechanical *n* as 0x01020000 + *n*); it is the form that the PCB document's
+`LayerKindMapping` uses for mechanical layers above 16 (`PCBDOC-FORMAT.md` §6.37). Here too *n* is the mechanical layer
+number: 0x04000011 is Mechanical 17, 0x0400001E Mechanical 30 and 0x04000020 Mechanical 32, the layer whose name and
+kind the board stores under `LAYERV7_<n − 17>` (`PCBDOC-FORMAT.md` §6.1.6.7). The same numbering is used by `LayerV7Id` of fabrication views,
 `ShowedLayers/BoardLayerDisplayData/V7LayerId`, `TopAssemblyLayerId`/`BottomAssemblyLayerId` (e.g. 61, 65, 66) and
 `RouteToolPathLayerId` (e.g. 67108896). A reader converts a V6 number to a PCB V7 id with the V6 → V7 mapping of
 `PCBDOC-FORMAT.md` §5.7.2.
@@ -679,8 +683,8 @@ and assembly drawing templates (`.DwfDot`).
 
 ## 8. Related files and kinds
 
-* **PCB project.** A `.PCBDwf` is listed in the `.PrjPcb` as `[DocumentN] DocumentPath=…PCBDwf` (`PRJPCB-FORMAT.md`;
-  `.PCBDwf` is a source document kind there) and shown in the Projects panel with the *Draftsman* documents. The source
+* **PCB project.** A `.PCBDwf` is listed in the `.PrjPcb` as `[Document<n>] DocumentPath=…PCBDwf`
+  (`PRJPCB-FORMAT.md` §6.3) and shown in the Projects panel under *Source Documents* (`PRJPCB-FORMAT.md` §9.1). The source
   PCB is linked only by the absolute `SourceDocumentName` / `BoardSourceName` strings (§5, §6.10); there is no
   project-relative path in the drawing. *Tools » Import Changes From Board* re-reads the PCB and rewrites the snapshots
   (§6.13). The document kind is `PcbDrawing`.
@@ -720,18 +724,19 @@ and assembly drawing templates (`.DwfDot`).
 
 ## 11. Unresolved aspects
 
-| # | Topic | Undetermined | Section |
-|---|---|---|---|
-| 1 | Rendering and update | how Altium Designer renders items written by other software; the effect of an update from the board on such items | §6.6, §6.13 |
-| 2 | Malformed input | Altium Designer's reaction to an unknown element, an element out of order, a wrong `i:type`, a missing style `Id` or a broken chunk; which elements are optional | §3.4 |
-| 3 | Style ids | behaviour for a style id that does not exist, and for ids that collide | §6.3 |
-| 4 | Geometry | the exact geometry of `Rect`/`Location` for each `Anchor`, of `Rotation` (pivot), of `Scale` for sheet fit, and of view and table `HorizontalAlignment`/`VerticalAlignment` | §4.2, §6.6, §6.8 |
-| 5 | Enumerations | `AnchorType`, `DrawingMode` and the other enumerations beyond the values in A.1; combinations of `Decorations` | A.1, §6.3 |
-| 6 | Layer numbering | whether the low bits of 0x04000000 + n give the mechanical layer number | §6.15 |
-| 7 | Blobs | `BoardRealisticViewData/Settings`, the `BoardProjectionInformation` blobs, `DesignatorData` and `Matrix` | §6.10, §6.12, §6.13 |
-| 8 | Further items | `Arc`, `Region`, section, detail, datum, surface finish, feature control frame, counter hole and wiring views; harness and multi-board kinds | §6.6, §8 |
-| 9 | Versions | whether Altium Designer accepts an arbitrary `FormatAppVersion`, and what a `FormatVersion` above 24 does | §1.4, §6.1 |
-| 10 | Parameters | whether `ParametersData` values are used in `=Name` substitutions | §6.4 |
+The following aspects are not determined by this specification.
+
+| Topic | What is undetermined | Section |
+|---|---|---|
+| Rendering and update | how Altium Designer renders items written by other software; the effect of an update from the board on such items | §6.6, §6.13 |
+| Malformed input | Altium Designer's reaction to an unknown element, an element out of order, a wrong `i:type`, a missing style `Id` or a broken chunk; which elements are optional | §3.4 |
+| Style ids | behaviour for a style id that does not exist, and for ids that collide | §6.3 |
+| Geometry | the exact geometry of `Rect`/`Location` for each `Anchor`, of `Rotation` (pivot), of `Scale` for sheet fit, and of view and table `HorizontalAlignment`/`VerticalAlignment` | §4.2, §6.6, §6.8 |
+| Enumerations | `AnchorType`, `DrawingMode` and the other enumerations beyond the values in A.1; combinations of `Decorations` | Appendix A.1, §6.3 |
+| Blobs | `BoardRealisticViewData/Settings`, the `BoardProjectionInformation` blobs, `DesignatorData` and `Matrix` | §6.10, §6.12, §6.13 |
+| Further items | `Arc`, `Region`, section, detail, datum, surface finish, feature control frame, counter hole and wiring views; harness and multi-board kinds | §6.6, §8 |
+| Versions | whether Altium Designer accepts an arbitrary `FormatAppVersion`, and what a `FormatVersion` above 24 does | §1.4, §6.1 |
+| Parameters | whether `ParametersData` values are used in `=Name` substitutions | §6.4 |
 
 ---
 
