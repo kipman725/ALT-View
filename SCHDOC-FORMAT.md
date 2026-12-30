@@ -1,6 +1,6 @@
 # Altium Designer `.SchDoc` File Format Specification (unofficial)
 
-Version 2.5
+Version 2.6
 
 **Origin of the information.** This specification is based on publicly available information and on analysis of
 schematic files saved by Altium Designer. No Altium program code was decompiled or examined.
@@ -537,7 +537,7 @@ In every other string (labels, net labels, parameters, descriptions) `~` is lite
   common prefix is `RECORD, OwnerIndex, IsNotAccesible, OwnerIndexAdditionalList, IndexInSheet, IgnoreOnLoad,
   OwnerPartId, OwnerPartDisplayMode, UnionIndex | SelectionMemory, GraphicallyLocked` (each only when present;
   `UnionIndex` and `SelectionMemory` never occur together, so their relative order is undetermined;
-  `GraphicallyLocked` is never written by Altium Designer 26 after a load, §9.4).
+  `GraphicallyLocked` is written by Altium Designer 26 only for an object locked since the document was loaded, §9.4).
 * **Brackets** in the §6 key-order lists mean "optional" only. Whether a key is written follows §4.4: the default is
   omitted unless the key is in the always-written table.
 
@@ -695,7 +695,7 @@ follow directly after `OwnerPartId`/`OwnerPartDisplayMode` in every record type)
 | `IndexInSheet` | int | 0 | §5.3 |
 | `OwnerPartId` | int | 0 | §5.4 |
 | `OwnerPartDisplayMode` | int | 0 | §5.4 |
-| `GraphicallyLocked` | bool | F | locked against moving (rare); **dropped by Altium Designer 26 on load**, for top-level objects and children of every record type; Altium Designer 26 never writes it |
+| `GraphicallyLocked` | bool | F | locked against moving (rare); **dropped by Altium Designer 26 on load**, for top-level objects and children of every record type. Altium Designer 26 writes it only for an object locked since the document was loaded, so a lock does not survive a load and a second save. A pin stores its lock as bit 0x40 of `PinConglomerate` instead (§6.2) |
 
 **Other shared fields**
 
@@ -853,7 +853,7 @@ PinPropagationDelay, UniqueID, [HidePinNameAsFunction], [PinSelectedFunctionsCou
 | 0x08 | show name (pins with name hidden: 33/35 = 0x21/0x23) |
 | 0x10 | show designator (number) |
 | 0x20 | not accessible (part of component). **Altium Designer 26 sets it on every pin it places** (values 56, 58, 60, 33, 35); set on nearly all pins in Altium-written files. Altium Designer accepts pins without it. Writers SHOULD set it |
-| 0x40 | not specified (NOTE: probably graphically locked) |
+| 0x40 | graphically locked (§6.0 `GraphicallyLocked`); combines with the other bits. Altium Designer 26 writes it for a pin locked since the document was loaded, clears it on load, and does not carry it over when a library component is placed |
 | 0x80 | never set |
 
 Pin IEEE decorations use the `TIeeeSymbol` numbering (Appendix A.6), the same ordinals as `Symbol` of record 3. Legal
@@ -2297,7 +2297,7 @@ are specified in `HARNESS-FORMAT.md`.
      (§6.29), the z-order of top-level objects across both streams (§5.3). The value of an ordinal does not matter
      (Altium Designer renumbers); its rank among the sheet's objects does.
   4. **Data Altium Designer discards on load** (so a writer cannot store it): `Description` parameters (§6.41.1),
-     port and sheet-entry arrow styles other than the orientation (§6.18), `GraphicallyLocked`, wire/bus
+     port and sheet-entry arrow styles other than the orientation (§6.18), `GraphicallyLocked` and pin bit 0x40, wire/bus
      `UnderlineColor`, note `LineWidth`, No-ERC `Selection` and quoted `ErrorKindSetToSuppress`, a zero text-frame
      margin, records 220–223, duplicate `UniqueID`s, a second `IsCurrent` per model type.
   5. New objects: §9.2 and §7.6.
@@ -2380,7 +2380,7 @@ lost.
 | `HotSpotGridSize` | 8 and 10 → 4; every other value kept, also 0, negative and large values (§6.31); `SnapGridSize`, `VisibleGridSize` kept |
 | Port / sheet-entry `Style` | ports keep only orientation (0/4), entries lose it (§6.16, §6.18) — the arrow style is not stored |
 | UTF-8 twins, text frames | twin written trimmed of surrounding white space, ANSI value not (§4.6); a text-frame `Text` may lose a trailing blank |
-| **Data dropped on load** | `Description` parameters (§6.41.1); `GraphicallyLocked`; `UnderlineColor` on wires/buses; note `LineWidth`; No-ERC `Selection` and quoted `ErrorKindSetToSuppress`; a zero text-frame margin (reloads as 5 raw units, §6.28); a second −1 harness-type 217 per connector (§6.217); the first of two designators 34, comments 41, sheet names 32 or file names 33 under one owner (§5.3); the vertices of continuation records (§4.3); records 220–223 and, in the same files, all harness entries (the mechanism is unresolved, §11) |
+| **Data dropped on load** | `Description` parameters (§6.41.1); `GraphicallyLocked` and pin bit 0x40 (§6.2); `UnderlineColor` on wires/buses; note `LineWidth`; No-ERC `Selection` and quoted `ErrorKindSetToSuppress`; a zero text-frame margin (reloads as 5 raw units, §6.28); a second −1 harness-type 217 per connector (§6.217); the first of two designators 34, comments 41, sheet names 32 or file names 33 under one owner (§5.3); the vertices of continuation records (§4.3); records 220–223 and, in the same files, all harness entries (the mechanism is unresolved, §11) |
 | Keeps as read | child order; `FormalType`/`SourceLibraryName`/`LibraryPath`/`SheetPartFileName`/`OwnerPartId` presence; colour high bytes; raw CR/LF; `PartIDLocked=F`; `ModelDatafile0` paths; pins without bit 0x20; `IsNotAccesible`; `AllPinCount` values; −1 of component polygons (§4.3, §5.3); key presence per §4.4 |
 | Upgrades old eras | all of the above, plus `UniqueID`/`IndexInSheet` everywhere, `FileVersionInfo`, `%UTF8%` twins where missing, `SheetNumberSpaceSize` 4 → 12, `Display_Unit` 4 → 0, an `Additional` stream |
 | **Not** done on load/save | object ids are not regenerated; `SheetNumber`/`SheetTotal` are not filled; component children are not re-ordered; auto-positioned texts are not re-placed (§7.5). NOTE: these probably change only when the sheet is edited interactively |
@@ -2435,11 +2435,11 @@ lost.
    coordinate = 0. **Skip records with `IgnoreOnLoad=T`** (continuation chunks of the previous record, §4.3).
 9a. **Load-time normalisations Altium Designer applies** (a reader that wants Altium Designer's view does the same,
    §9.4): reduce port `Style` to 0/4 and drop sheet-entry `Style`; drop `Description` parameters,
-   `GraphicallyLocked`, wire/bus `UnderlineColor`, note `LineWidth`, No-ERC `Selection` and quoted
-   `ErrorKindSetToSuppress`; treat junctions without `Locked=T` as automatic and regenerate automatic junctions by the
-   rule of §8.3; keep one −1 harness-type 217 per connector and one `IsCurrent` per model type; skip records
-   220–223; map `Display_Unit` to imperial/metric; renumber ordinals by the slot model (§5.3); renew duplicate
-   `UniqueID`s.
+   `GraphicallyLocked` and pin bit 0x40 (§6.2), wire/bus `UnderlineColor`, note `LineWidth`, No-ERC `Selection`
+   and quoted `ErrorKindSetToSuppress`; treat junctions without `Locked=T` as automatic and regenerate automatic
+   junctions by the rule of §8.3; keep one −1 harness-type 217 per connector and one `IsCurrent` per model
+   type; skip records 220–223; map `Display_Unit` to imperial/metric; renumber ordinals by the slot model (§5.3);
+   renew duplicate `UniqueID`s.
 10. **Arcs**: normalise angles (`StartAngle=360` = 0; absent start + end 360 = full circle).
 11. **Defaults that are not 0**: `BorderOn` absent = border **off**; `TitleBlockOn` absent = off;
     `ReferenceZonesOn` absent = zones **shown**, `T` = hidden; `ShowNetName` absent = shown;
