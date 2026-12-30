@@ -1,6 +1,6 @@
 # Altium Designer `.SchLib` File Format Specification (unofficial)
 
-Version 0.6 (draft)
+Version 0.7 (draft)
 
 **Origin of the information.** This specification is based on publicly available information and on analysis of
 schematic library files saved by Altium Designer. No Altium program code was decompiled or examined.
@@ -538,7 +538,7 @@ A pin in a `Data` stream is a record with flags 1 and this payload (offsets from
 | 12 | 1+n | `Description` | Pascal string |
 | … | 1 | `FormalType` | `TStdLogicState` (`SCHDOC-FORMAT.md` Appendix A.13): normally 1. The value 0 (Uninitialized) occurs only in mixed-case files (E2 and later), usually on every pin of a component; such components typically come from Altium's content server. Placed on a sheet, 0 is stored by omitting the key (`SCHDOC-FORMAT.md` §6.2) |
 | … | 1 | `Electrical` | TPinElectrical (`SCHDOC-FORMAT.md` §6.2): 0 Input, 1 I/O, 2 Output, 3 Open Collector, 4 Passive, 5 HiZ, 6 Open Emitter, 7 Power |
-| … | 1 | `PinConglomerate` | bit field of `SCHDOC-FORMAT.md` §6.2 (bits 0–1 direction, 0x04 hidden, 0x08 show name, 0x10 show designator, 0x20 not accessible) |
+| … | 1 | `PinConglomerate` | bit field of `SCHDOC-FORMAT.md` §6.2 (bits 0–1 direction, 0x04 hidden, 0x08 show name, 0x10 show designator, 0x20 not accessible, 0x40 graphically locked) |
 | … | 2 | `PinLength` | i16, whole DXP units |
 | … | 2 | `Location.X` | i16, whole DXP units (the **body end** of the pin) |
 | … | 2 | `Location.Y` | i16 |
@@ -549,8 +549,9 @@ A pin in a `Data` stream is a record with flags 1 and this payload (offsets from
 | … | 1+n | `SwapIDPart` | Pascal string: `<partSwapGroup>|&|<partPinSequence>` with a literal `|`, e.g. `A|&|1`; empty or `|&|` when unset; written bare `0` in old files |
 | … | 1+n | `DefaultValue` | Pascal string; empty |
 
-`PinConglomerate`: direction (bits 0–1) 0 right, 1 up, 2 left, 3 down as in `SCHDOC-FORMAT.md` §6.2; bits 0x40 and 0x80 are never
-set. The IEEE decoration bytes hold only values of the legal sets of `SCHDOC-FORMAT.md` §6.2.
+`PinConglomerate`: direction (bits 0–1) 0 right, 1 up, 2 left, 3 down as in `SCHDOC-FORMAT.md` §6.2; bit 0x40 is set
+while the pin is graphically locked (`GraphicallyLocked`) and combines with the other bits; bit 0x80 is never set. The
+IEEE decoration bytes hold only values of the legal sets of `SCHDOC-FORMAT.md` §6.2.
 
 The record ends after `DefaultValue`: there are no trailing bytes. The minimum length is 31 bytes (all strings empty).
 Example (Altium Designer 26, pin `IN_A`), 40 bytes:

@@ -30,7 +30,7 @@ uses only SCHDOC-FORMAT.md; the others are reference documents for those file ty
 | Specification | File type | Version |
 |---|---|---|
 | [SCHDOC-FORMAT.md](SCHDOC-FORMAT.md) | `.SchDoc` schematic sheet | 2.5 |
-| [SCHLIB-FORMAT.md](SCHLIB-FORMAT.md) | `.SchLib` schematic library | 0.6 |
+| [SCHLIB-FORMAT.md](SCHLIB-FORMAT.md) | `.SchLib` schematic library | 0.7 |
 | [HARNESS-FORMAT.md](HARNESS-FORMAT.md) | `.Harness` signal harness definitions | 0.6 |
 | [PCBDOC-FORMAT.md](PCBDOC-FORMAT.md) | `.PcbDoc` PCB document | 0.15 |
 | [PCBLIB-FORMAT.md](PCBLIB-FORMAT.md) | `.PcbLib` PCB footprint library | 0.8 |
