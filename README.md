@@ -12,7 +12,7 @@ file format.
 
 This project is based on **clean-room reverse engineering**. The schematic file format is documented in
 [SCHDOC-FORMAT.md](SCHDOC-FORMAT.md), and the viewer is built from that specification alone
-(Version 2.5).
+(Version 2.6).
 
 **Origin of the information.** The specifications are based on publicly available information and on
 analysis of files saved by Altium Designer. No Altium program code was decompiled or examined.
@@ -29,7 +29,7 @@ uses only SCHDOC-FORMAT.md; the others are reference documents for those file ty
 
 | Specification | File type | Version |
 |---|---|---|
-| [SCHDOC-FORMAT.md](SCHDOC-FORMAT.md) | `.SchDoc` schematic sheet | 2.5 |
+| [SCHDOC-FORMAT.md](SCHDOC-FORMAT.md) | `.SchDoc` schematic sheet | 2.6 |
 | [SCHLIB-FORMAT.md](SCHLIB-FORMAT.md) | `.SchLib` schematic library | 0.7 |
 | [HARNESS-FORMAT.md](HARNESS-FORMAT.md) | `.Harness` signal harness definitions | 0.6 |
 | [PCBDOC-FORMAT.md](PCBDOC-FORMAT.md) | `.PcbDoc` PCB document | 0.15 |
